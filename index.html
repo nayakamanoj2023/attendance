@@ -1,154 +1,265 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IRB Infrastructure Developers LTD - Attendance</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#003f6b">
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-    <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js");
-    }
-  </script>
-</body>
-
   <style>
-    body { font-family: Arial, sans-serif; max-width: 520px; margin: 20px auto; padding: 12px; text-align: center; }
-    video { width: 100%; max-height: 320px; background: #000; border-radius: 8px; }
-    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; font-size: 15px; }
-    .row { display: flex; gap: 8px; }
-    .row button { flex: 1; }
-    #status { margin-top: 10px; padding: 10px; background: #f2f4f7; border-radius: 6px; font-weight: bold; }
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px;
+      background: #ffffff;
+      color: #111111;
+    }
+    .brand-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      padding: 8px 12px;
+      border-radius: 6px;
+    }
+    .brand-logo {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-title {
+      color: #003f6b;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 1px;
+    }
+    .brand-sub {
+      color: #111111;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      margin-top: 4px;
+    }
+    .app-subtitle {
+      margin: 6px 0 14px;
+      color: #444444;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    video {
+      width: 100%;
+      max-height: 320px;
+      border-radius: 8px;
+      background: #000000;
+      object-fit: cover;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      box-sizing: border-box;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    input {
+      border: 1px solid #cccccc;
+    }
+    button {
+      border: none;
+      background: #003f6b;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .row button {
+      flex: 1;
+      margin-top: 0;
+    }
+    #status {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      font-size: 14px;
+    }
+    h4 {
+      margin-top: 18px;
+      margin-bottom: 4px;
+    }
   </style>
-</head><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#003f6b">
-<div style="display:inline-flex; align-items:stretch; gap:8px; background:#ffffff; padding:8px 12px;">
-  <span style="width:6px; background:#e11d21; display:inline-block;"></span>
-  <div>
-    <div style="color:#003f6b; font-size:28px; font-weight:800; line-height:1; letter-spacing:1px;">IRB</div>
-    <div style="color:#111111; font-size:10px; font-weight:700; letter-spacing:0.6px; margin-top:4px;">INFRASTRUCTURE DEVELOPERS LTD</div>
+</head>
+<body>
+  <div class="brand-box">
+    <img src="logo.png" alt="IRB Infrastructure Developers LTD Logo" class="brand-logo">
+    <div>
+      <div class="brand-title">IRB</div>
+      <div class="brand-sub">INFRASTRUCTURE DEVELOPERS LTD</div>
+    </div>
   </div>
-</div>
-<p style="margin-top:4px; color:#444444; font-size:14px;">Employee Face Attendance</p>
-  <h3>Employee Face Attendance</h3>
+  <p class="app-subtitle">Employee Face Attendance</p>
+
   <video id="video" autoplay muted playsinline></video>
   <div id="status">Loading face models...</div>
 
-  <hr>
+  <div class="row">
+    <button type="button" onclick="markAttendance('IN')">Check IN</button>
+    <button type="button" onclick="markAttendance('OUT')">Check OUT</button>
+  </div>
+
   <h4>Register Employee</h4>
   <input id="empId" placeholder="Employee ID (e.g. E01)">
   <input id="empName" placeholder="Employee Name">
   <input id="empDept" placeholder="Department">
-  <button id="btnRegister" disabled>Capture & Register Face</button>
-
-  <hr>
-  <h4>Mark Attendance</h4>
-  <div class="row">
-    <button id="btnIn" disabled>Check IN</button>
-    <button id="btnOut" disabled>Check OUT</button>
-  </div>
+  <button type="button" onclick="registerEmployee()">Capture &amp; Register Face</button>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbyCyIp4yFfq9W7TBtlFmazNTMc-PE6uIcaQEO3gcaF6va1xo7_u1DS3NXFYt51vpSR2/exec';
+    const API_URL = "https://script.google.com/macros/s/AKfycbyCyIp4yFfq9W7TBtlFmazNTMc-PE6uIcaQEO3gcaF6va1xo7_u1DS3NXFYt51vpSR2/exec";
+    const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
 
-    const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
-    let labeledMatcher = null;
+    let employees = [];
 
-    async function init() {
-      const status = document.getElementById('status');
-      await Promise.all([
-        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-      ]);
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-      document.getElementById('video').srcObject = stream;
-      await loadEmployees();
-      status.textContent = 'Ready.';
-      setButtons(true);
+    function setStatus(msg) {
+      document.getElementById("status").textContent = msg;
     }
 
-    function setButtons(enabled) {
-      ['btnRegister', 'btnIn', 'btnOut'].forEach(id => document.getElementById(id).disabled = !enabled);
+    async function init() {
+      try {
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        document.getElementById("video").srcObject = stream;
+
+        await loadEmployees();
+        setStatus("Ready.");
+      } catch (err) {
+        setStatus("Error: " + err.message);
+      }
     }
 
     async function loadEmployees() {
-      const res = await fetch(API_URL + '?action=employees');
+      const res = await fetch(API_URL + "?action=getEmployees");
       const data = await res.json();
-      const list = data.employees || [];
-      const descriptors = list.map(emp =>
-        new faceapi.LabeledFaceDescriptors(
-          emp.id + '|' + emp.name,
-          [new Float32Array(emp.descriptor)]
-        )
-      );
-      labeledMatcher = descriptors.length ? new faceapi.FaceMatcher(descriptors, 0.55) : null;
-    }
-
-    async function postApi(payload) {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      return res.json();
+      employees = Array.isArray(data) ? data : (data.employees || []);
     }
 
     async function getDescriptor() {
-      const video = document.getElementById('video');
-      const det = await faceapi
+      const video = document.getElementById("video");
+      const detection = await faceapi
         .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
         .withFaceLandmarks()
         .withFaceDescriptor();
-      return det ? Array.from(det.descriptor) : null;
+      if (!detection) {
+        throw new Error("Face not detected. Look straight at the camera.");
+      }
+      return Array.from(detection.descriptor);
     }
 
-    document.getElementById('btnRegister').onclick = async () => {
-      const id = document.getElementById('empId').value.trim();
-      const name = document.getElementById('empName').value.trim();
-      const dept = document.getElementById('empDept').value.trim();
-      if (!id || !name) return alert('Enter ID and Name');
-      setButtons(false);
-      document.getElementById('status').textContent = 'Capturing face...';
-      const desc = await getDescriptor();
-      if (!desc) {
-        setButtons(true);
-        document.getElementById('status').textContent = 'No face detected. Try again.';
-        return;
+    function euclideanDistance(a, b) {
+      let sum = 0;
+      for (let i = 0; i < a.length; i++) {
+        const diff = a[i] - b[i];
+        sum += diff * diff;
       }
-      const out = await postApi({ action: 'register', empId: id, name, dept, descriptorJson: JSON.stringify(desc) });
-      await loadEmployees();
-      document.getElementById('status').textContent = out.message || 'Done';
-      setButtons(true);
-    };
-
-    async function mark(type) {
-      if (!labeledMatcher) return alert('No registered employees yet.');
-      setButtons(false);
-      document.getElementById('status').textContent = 'Scanning face...';
-      const desc = await getDescriptor();
-      if (!desc) {
-        setButtons(true);
-        document.getElementById('status').textContent = 'No face detected.';
-        return;
-      }
-      const match = labeledMatcher.findBestMatch(new Float32Array(desc));
-      if (match.label === 'unknown') {
-        setButtons(true);
-        document.getElementById('status').textContent = 'Face not recognized.';
-        return;
-      }
-      const [id, name] = match.label.split('|');
-      const out = await postApi({ action: 'attendance', empId: id, name, type });
-      document.getElementById('status').textContent = out.message || 'Done';
-      setButtons(true);
+      return Math.sqrt(sum);
     }
 
-    document.getElementById('btnIn').onclick = () => mark('IN');
-    document.getElementById('btnOut').onclick = () => mark('OUT');
+    async function registerEmployee() {
+      try {
+        const empId = document.getElementById("empId").value.trim();
+        const name = document.getElementById("empName").value.trim();
+        const department = document.getElementById("empDept").value.trim();
+        if (!empId || !name) {
+          setStatus("Enter Employee ID and Name.");
+          return;
+        }
+        setStatus("Capturing face...");
+        const descriptor = await getDescriptor();
 
-    window.addEventListener('load', () => init().catch(err => {
-      document.getElementById('status').textContent = 'Error: ' + err.message;
-    }));
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "register",
+            employeeId: empId,
+            name: name,
+            department: department,
+            descriptor: descriptor
+          })
+        });
+        const result = await res.json();
+        await loadEmployees();
+        setStatus(result.message || "Registered successfully.");
+      } catch (err) {
+        setStatus("Error: " + err.message);
+      }
+    }
+
+    async function markAttendance(type) {
+      try {
+        if (!employees.length) {
+          await loadEmployees();
+        }
+        setStatus("Matching face...");
+        const descriptor = await getDescriptor();
+
+        let bestMatch = null;
+        let bestDistance = 0.55;
+
+        for (const emp of employees) {
+          const saved = typeof emp.descriptor === "string"
+            ? JSON.parse(emp.descriptor)
+            : emp.descriptor;
+          if (!Array.isArray(saved)) continue;
+          const dist = euclideanDistance(descriptor, saved);
+          if (dist < bestDistance) {
+            bestDistance = dist;
+            bestMatch = emp;
+          }
+        }
+
+        if (!bestMatch) {
+          setStatus("Face not matched.");
+          return;
+        }
+
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "attendance",
+            type: type,
+            employeeId: bestMatch.employeeId || bestMatch.Employee_ID,
+            name: bestMatch.name || bestMatch.Name
+          })
+        });
+        const result = await res.json();
+        setStatus((result.message || (type + " recorded")) + " - " + (bestMatch.name || bestMatch.Name));
+      } catch (err) {
+        setStatus("Error: " + err.message);
+      }
+    }
+
+    window.addEventListener("load", init);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js");
+      });
+    }
   </script>
 </body>
 </html>
