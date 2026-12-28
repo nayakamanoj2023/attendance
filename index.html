@@ -22,32 +22,41 @@
       gap: 10px;
       background: #ffffff;
       padding: 8px 12px;
-      border-radius: 6px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
     }
     .brand-logo {
-      height: 44px;
+      height: 36px;
       width: auto;
       object-fit: contain;
       display: block;
     }
+    .brand-bar {
+      width: 4px;
+      height: 34px;
+      background: #e11d21;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
     .brand-title {
       color: #003f6b;
-      font-size: 28px;
+      font-size: 20px;
       font-weight: 800;
-      line-height: 1;
-      letter-spacing: 1px;
+      line-height: 1.05;
+      letter-spacing: 0.8px;
     }
     .brand-sub {
       color: #111111;
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 700;
-      letter-spacing: 0.6px;
-      margin-top: 4px;
+      letter-spacing: 0.5px;
+      margin-top: 3px;
+      text-transform: uppercase;
     }
     .app-subtitle {
-      margin: 6px 0 14px;
-      color: #444444;
-      font-size: 14px;
+      margin: 8px 0 14px;
+      color: #334155;
+      font-size: 13px;
       font-weight: 600;
     }
     video {
@@ -99,7 +108,14 @@
 </head>
 <body>
   <div class="brand-box">
-    <img src="logo.png" alt="IRB Infrastructure Developers LTD Logo" class="brand-logo">
+    <img
+      src="logo.png"
+      alt="IRB Logo"
+      class="brand-logo"
+      onload="document.getElementById('fallbackBar').style.display='none'"
+      onerror="this.style.display='none'; document.getElementById('fallbackBar').style.display='inline-block'"
+    >
+    <span id="fallbackBar" class="brand-bar" style="display:none;"></span>
     <div>
       <div class="brand-title">IRB</div>
       <div class="brand-sub">INFRASTRUCTURE DEVELOPERS LTD</div>
