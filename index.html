@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Face Attendance</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 520px; margin: 20px auto; padding: 12px; text-align: center; }
+    video { width: 100%; max-height: 320px; background: #000; border-radius: 8px; }
+    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; font-size: 15px; }
+    .row { display: flex; gap: 8px; }
+    .row button { flex: 1; }
+    #status { margin-top: 10px; padding: 10px; background: #f2f4f7; border-radius: 6px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h3>Employee Face Attendance</h3>
+  <video id="video" autoplay muted playsinline></video>
+  <div id="status">Loading face models...</div>
+
+  <hr>
+  <h4>Register Employee</h4>
+  <input id="empId" placeholder="Employee ID (e.g. E01)">
+  <input id="empName" placeholder="Employee Name">
+  <input id="empDept" placeholder="Department">
+  <button id="btnRegister" disabled>Capture & Register Face</button>
+
+  <hr>
+  <h4>Mark Attendance</h4>
+  <div class="row">
+    <button id="btnIn" disabled>Check IN</button>
+    <button id="btnOut" disabled>Check OUT</button>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwYRqp0gwGYVxG-C4cjwAlhWGBWoNcTJHsxqhLd2OPSibaHcWcfFDkfppsJDDGmRinG/exec';
+    const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+    let labeledMatcher = null;
+
+    async function init() {
+      const status = document.getElementById('status');
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+      ]);
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      document.getElementById('video').srcObject = stream;
+      await loadEmployees();
+      status.textContent = 'Ready.';
+      setButtons(true);
+    }
+
+    function setButtons(enabled) {
+      ['btnRegister', 'btnIn', 'btnOut'].forEach(id => document.getElementById(id).disabled = !enabled);
+    }
+
+    async function loadEmployees() {
+      const res = await fetch(API_URL + '?action=employees');
+      const data = await res.json();
+      const list = data.employees || [];
+      const descriptors = list.map(emp =>
+        new faceapi.LabeledFaceDescriptors(
+          emp.id + '|' + emp.name,
+          [new Float32Array(emp.descriptor)]
+        )
+      );
+      labeledMatcher = descriptors.length ? new faceapi.FaceMatcher(descriptors, 0.55) : null;
+    }
+
+    async function postApi(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function getDescriptor() {
+      const video = document.getElementById('video');
+      const det = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+      return det ? Array.from(det.descriptor) : null;
+    }
+
+    document.getElementById('btnRegister').onclick = async () => {
+      const id = document.getElementById('empId').value.trim();
+      const name = document.getElementById('empName').value.trim();
+      const dept = document.getElementById('empDept').value.trim();
+      if (!id || !name) return alert('Enter ID and Name');
+      setButtons(false);
+      document.getElementById('status').textContent = 'Capturing face...';
+      const desc = await getDescriptor();
+      if (!desc) {
+        setButtons(true);
+        document.getElementById('status').textContent = 'No face detected. Try again.';
+        return;
+      }
+      const out = await postApi({ action: 'register', empId: id, name, dept, descriptorJson: JSON.stringify(desc) });
+      await loadEmployees();
+      document.getElementById('status').textContent = out.message || 'Done';
+      setButtons(true);
+    };
+
+    async function mark(type) {
+      if (!labeledMatcher) return alert('No registered employees yet.');
+      setButtons(false);
+      document.getElementById('status').textContent = 'Scanning face...';
+      const desc = await getDescriptor();
+      if (!desc) {
+        setButtons(true);
+        document.getElementById('status').textContent = 'No face detected.';
+        return;
+      }
+      const match = labeledMatcher.findBestMatch(new Float32Array(desc));
+      if (match.label === 'unknown') {
+        setButtons(true);
+        document.getElementById('status').textContent = 'Face not recognized.';
+        return;
+      }
+      const [id, name] = match.label.split('|');
+      const out = await postApi({ action: 'attendance', empId: id, name, type });
+      document.getElementById('status').textContent = out.message || 'Done';
+      setButtons(true);
+    }
+
+    document.getElementById('btnIn').onclick = () => mark('IN');
+    document.getElementById('btnOut').onclick = () => mark('OUT');
+
+    window.addEventListener('load', () => init().catch(err => {
+      document.getElementById('status').textContent = 'Error: ' + err.message;
+    }));
+  </script>
+</body>
+</html>
