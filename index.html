@@ -2,8 +2,15 @@
 <html>
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Employee Face Attendance</title>
+  <title>IRB Infrastructure Developers LTD - Attendance</title>
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+
   <style>
     body { font-family: Arial, sans-serif; max-width: 520px; margin: 20px auto; padding: 12px; text-align: center; }
     video { width: 100%; max-height: 320px; background: #000; border-radius: 8px; }
@@ -12,8 +19,16 @@
     .row button { flex: 1; }
     #status { margin-top: 10px; padding: 10px; background: #f2f4f7; border-radius: 6px; font-weight: bold; }
   </style>
-</head>
-<body>
+</head><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#003f6b">
+<div style="display:inline-flex; align-items:stretch; gap:8px; background:#ffffff; padding:8px 12px;">
+  <span style="width:6px; background:#e11d21; display:inline-block;"></span>
+  <div>
+    <div style="color:#003f6b; font-size:28px; font-weight:800; line-height:1; letter-spacing:1px;">IRB</div>
+    <div style="color:#111111; font-size:10px; font-weight:700; letter-spacing:0.6px; margin-top:4px;">INFRASTRUCTURE DEVELOPERS LTD</div>
+  </div>
+</div>
+<p style="margin-top:4px; color:#444444; font-size:14px;">Employee Face Attendance</p>
   <h3>Employee Face Attendance</h3>
   <video id="video" autoplay muted playsinline></video>
   <div id="status">Loading face models...</div>
