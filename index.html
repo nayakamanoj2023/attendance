@@ -9,12 +9,16 @@
     body { margin: 0; background: #eef2f6; color: #162232; padding: 14px; }
     .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .card { background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .brand { font-weight: 700; font-size: 16px; color: #0c476e; }
+    .badge { font-size: 12px; background: #e2e8f0; padding: 4px 8px; border-radius: 999px; }
     .video-box { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #111; border-radius: 12px; overflow: hidden; }
     video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .status { margin-top: 12px; background: #f1f4f8; padding: 12px 14px; border-radius: 10px; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
     button { border: none; border-radius: 10px; padding: 14px 10px; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; }
     .btn-blue { background: #0c476e; }
+    .btn-green { background: #15803d; }
     .btn-dark { background: #1e293b; }
     .btn-red { background: #b91c1c; }
     .btn-full { width: 100%; margin-top: 10px; }
@@ -28,13 +32,21 @@
 <body>
   <div class="wrap">
     <div class="card">
+      <div class="header">
+        <div class="brand">IRB Attendance V2</div>
+        <div id="faceBadge" class="badge">No Face</div>
+      </div>
       <div class="video-box">
         <video id="video" autoplay muted playsinline></video>
         <canvas id="overlay"></canvas>
       </div>
       <div id="status" class="status">Loading camera &amp; face models...</div>
       <div class="row">
-        <input id="empIdInput" type="text" placeholder="Optional Emp ID (e.g. IRB001)" />
+        <input id="empIdInput" type="text" placeholder="Emp ID (e.g. IRB001)" />
+      </div>
+      <div class="row">
+        <input id="empNameInput" type="text" placeholder="Employee Name (for Register)" />
+        <button class="btn-green" onclick="registerEmployee()">Register</button>
       </div>
       <div class="grid">
         <button class="btn-blue" onclick="sendPunch('CHECK_IN')">Check IN</button>
@@ -54,7 +66,7 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <script>
-    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbxTV3JxvlJ9YChoqmbDwcj9JE4EPWmV7_h1mTz76B5T0srDVZENUKGZScwDIpvdP3jQVg/exec";
+    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbx1WBBsXeX9tbB7X7Ea4zG5MXa5xANYUl7Cj6zj80gvIGcoVjsS96Ozn7Mns_jl6yGK-w/exec";
     const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
 
     let modelsReady = false;
@@ -70,6 +82,15 @@
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(msg);
       window.speechSynthesis.speak(u);
+    }
+
+    async function parseApiResponse(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        throw new Error("Invalid backend response (check Web App access/URL)");
+      }
     }
 
     async function initApp() {
@@ -89,7 +110,7 @@
           faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
         ]);
         modelsReady = true;
-        setStatus("Ready — align face for Check IN / Check OUT");
+        setStatus("Ready — Register or Check IN / Check OUT");
         detectLoop();
       } catch (err) {
         setStatus("Camera/Model error: " + err.message);
@@ -99,6 +120,7 @@
     async function detectLoop() {
       const video = document.getElementById("video");
       const canvas = document.getElementById("overlay");
+      const badge = document.getElementById("faceBadge");
       const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
 
       setInterval(async () => {
@@ -116,10 +138,40 @@
           const resized = faceapi.resizeResults(det, dims);
           faceapi.draw.drawDetections(canvas, resized);
           latestDescriptor = Array.from(det.descriptor);
+          badge.textContent = "Face " + det.detection.score.toFixed(2);
         } else {
           latestDescriptor = null;
+          badge.textContent = "No Face";
         }
       }, 600);
+    }
+
+    async function registerEmployee() {
+      const empId = document.getElementById("empIdInput").value.trim();
+      const name = document.getElementById("empNameInput").value.trim();
+      if (!empId || !name || !latestDescriptor) {
+        setStatus("Enter Emp ID, Name, and show clear face.");
+        return;
+      }
+      setStatus("Registering " + name + "...");
+      try {
+        const res = await fetch(BACKEND_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "REGISTER",
+            empId: empId,
+            name: name,
+            descriptor: latestDescriptor
+          })
+        });
+        const data = await parseApiResponse(res);
+        const msg = data.message || "Done";
+        setStatus(msg);
+        speak(msg);
+      } catch (err) {
+        setStatus("Register error: " + err.message);
+      }
     }
 
     async function sendPunch(action) {
@@ -140,7 +192,7 @@
             descriptor: latestDescriptor
           })
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         const msg = data.message || "Unknown response";
         setStatus(msg);
         speak(msg);
@@ -158,7 +210,7 @@
       try {
         const url = BACKEND_URL + "?action=todayreport" + (empId ? "&empId=" + empId : "");
         const res = await fetch(url);
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         document.getElementById("reportBox").textContent = data.report || data.message || "No data";
         setStatus(data.ok ? "Report loaded" : (data.message || "Report error"));
       } catch (err) {
@@ -174,10 +226,11 @@
       }
       const rec = new SR();
       rec.lang = "en-IN";
-      setStatus("Listening... say Check IN or Check OUT");
+      setStatus("Listening... say Check IN, Check OUT, or Report");
       rec.onresult = (e) => {
         const text = e.results[0][0].transcript.toLowerCase();
-        if (text.includes("out")) sendPunch("CHECK_OUT");
+        if (text.includes("report")) loadTodayReport();
+        else if (text.includes("out")) sendPunch("CHECK_OUT");
         else sendPunch("CHECK_IN");
       };
       rec.onerror = () => setStatus("Voice capture failed");
