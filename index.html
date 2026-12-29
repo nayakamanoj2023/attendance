@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IRB Attendance</title>
+  <title>IRB Infrastructure Developers LTD - Attendance</title>
   <style>
     * { box-sizing: border-box; font-family: Arial, sans-serif; }
     body { margin: 0; background: #eef2f6; color: #162232; padding: 14px; }
     .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .card { background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
-    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .brand { font-weight: 700; font-size: 16px; color: #0c476e; }
-    .badge { font-size: 12px; background: #e2e8f0; padding: 4px 8px; border-radius: 999px; }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo { height: 36px; width: auto; max-width: 68px; object-fit: contain; border-radius: 6px; background: #f8fafc; padding: 2px; flex-shrink: 0; }
+    .brand-title { font-weight: 700; font-size: 14px; line-height: 1.2; color: #0c476e; }
+    .brand-sub { font-size: 11px; color: #526071; font-weight: 600; margin-top: 2px; }
+    .badge { font-size: 12px; background: #e2e8f0; padding: 4px 8px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
     .video-box { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #111; border-radius: 12px; overflow: hidden; }
     video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .status { margin-top: 12px; background: #f1f4f8; padding: 12px 14px; border-radius: 10px; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
@@ -33,7 +36,13 @@
   <div class="wrap">
     <div class="card">
       <div class="header">
-        <div class="brand">IRB Attendance V2</div>
+        <div class="brand">
+          <img class="brand-logo" src="logo.png" alt="IRB Logo" onerror="this.style.display='none'" />
+          <div>
+            <div class="brand-title">IRB Infrastructure Developers LTD</div>
+            <div class="brand-sub">Face Attendance V2</div>
+          </div>
+        </div>
         <div id="faceBadge" class="badge">No Face</div>
       </div>
       <div class="video-box">
