@@ -105,3 +105,325 @@
       cursor: pointer;
       color: #fff;
       background: var(--primary-2);
+    }
+    button.action.checkin { background: var(--accent); }
+    button.action.checkout { background: #b45309; }
+    button.action.secondary { background: #334155; }
+    .status {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      white-space: pre-line;
+    }
+    .status.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: #86efac; }
+    .status.err { background: var(--err-bg); color: var(--err-fg); border-color: #fca5a5; }
+    .hidden { display: none; }
+    .report {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <img src="logo.png" alt="IRB Logo" onerror="this.style.display='none'" />
+      <div>
+        <h1>IRB Infrastructure Developers LTD</h1>
+        <p>Face Recognition Attendance System</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" id="tabAttendance" onclick="switchMode('attendance')">Attendance</button>
+        <button class="tab" id="tabRegister" onclick="switchMode('register')">Register</button>
+        <button class="tab" id="tabReport" onclick="switchMode('report')">Today Report</button>
+      </div>
+
+      <div id="formFields" class="grid hidden">
+        <div>
+          <label for="empId">Employee ID</label>
+          <input id="empId" type="text" placeholder="e.g. MRME-N302014" />
+        </div>
+        <div>
+          <label for="empName">Full Name</label>
+          <input id="empName" type="text" placeholder="e.g. Shivamurthi R" />
+        </div>
+        <div>
+          <label for="department">Department</label>
+          <input id="department" type="text" list="deptList" placeholder="e.g. Mechanical / Civil" />
+          <datalist id="deptList">
+            <option value="Civil"></option>
+            <option value="Mechanical"></option>
+            <option value="Electrical"></option>
+            <option value="Safety"></option>
+            <option value="Accounts"></option>
+            <option value="Admin"></option>
+          </datalist>
+        </div>
+      </div>
+
+      <div id="cameraSection">
+        <div class="video-box">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="overlay"></canvas>
+        </div>
+
+        <div class="actions" id="attendanceActions">
+          <button class="action checkin" onclick="submitAttendance('CHECK_IN')">Check IN</button>
+          <button class="action checkout" onclick="submitAttendance('CHECK_OUT')">Check OUT</button>
+          <button class="action secondary" onclick="toggleCamera()">Restart Camera</button>
+        </div>
+
+        <div class="actions hidden" id="registerActions">
+          <button class="action" onclick="submitRegister()">Capture & Register Face</button>
+          <button class="action secondary" onclick="toggleCamera()">Restart Camera</button>
+        </div>
+      </div>
+
+      <div id="reportSection" class="hidden">
+        <div class="grid">
+          <div>
+            <label for="reportEmpId">Filter by Employee ID (optional)</label>
+            <input id="reportEmpId" type="text" placeholder="Leave blank for latest today" />
+          </div>
+        </div>
+        <button class="action" onclick="fetchTodayReport()">Load Today Report</button>
+        <div id="reportBox" class="report">No report loaded yet.</div>
+      </div>
+
+      <div id="statusBox" class="status">Initializing face models...</div>
+    </div>
+  </div>
+
+  <script>
+    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbywux5jyMzG-UGhydjXSzp6l3otsoDe42i2Q6SJtl2FxHlGO7D_DM3f6jwFNFvLlxvJ/exec";
+    const MODEL_URLS = [
+      "https://justadudewhohacks.github.io/face-api.js/models",
+      "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model"
+    ];
+
+    let currentMode = "attendance";
+    let modelsLoaded = false;
+    let stream = null;
+    let detectTimer = null;
+
+    const video = document.getElementById("video");
+    const overlay = document.getElementById("overlay");
+    const statusBox = document.getElementById("statusBox");
+
+    function setStatus(msg, type = "") {
+      statusBox.textContent = msg;
+      statusBox.className = "status" + (type ? " " + type : "");
+    }
+
+    function speak(text) {
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "en-IN";
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.getElementById("tabAttendance").classList.toggle("active", mode === "attendance");
+      document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+      document.getElementById("tabReport").classList.toggle("active", mode === "report");
+
+      document.getElementById("formFields").classList.toggle("hidden", mode !== "register");
+      document.getElementById("cameraSection").classList.toggle("hidden", mode === "report");
+      document.getElementById("attendanceActions").classList.toggle("hidden", mode !== "attendance");
+      document.getElementById("registerActions").classList.toggle("hidden", mode !== "register");
+      document.getElementById("reportSection").classList.toggle("hidden", mode !== "report");
+
+      if (mode === "report") {
+        fetchTodayReport();
+      } else {
+        startCamera();
+      }
+    }
+
+    async function loadModels() {
+      for (const base of MODEL_URLS) {
+        try {
+          await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(base),
+            faceapi.nets.faceLandmark68Net.loadFromUri(base),
+            faceapi.nets.faceRecognitionNet.loadFromUri(base)
+          ]);
+          modelsLoaded = true;
+          setStatus("Models ready. Starting camera...", "ok");
+          return;
+        } catch (_) {}
+      }
+      setStatus("Failed to load face models. Check internet connection.", "err");
+    }
+
+    async function startCamera() {
+      stopCamera();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        startOverlayLoop();
+        if (modelsLoaded) setStatus("Camera ready. Align face within frame.", "ok");
+      } catch (err) {
+        setStatus("Camera error: " + (err.message || err), "err");
+      }
+    }
+
+    function stopCamera() {
+      if (detectTimer) {
+        clearInterval(detectTimer);
+        detectTimer = null;
+      }
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+    }
+
+    function toggleCamera() { startCamera(); }
+
+    function startOverlayLoop() {
+      if (detectTimer) clearInterval(detectTimer);
+      detectTimer = setInterval(async () => {
+        if (!modelsLoaded || video.readyState < 2 || currentMode === "report") return;
+        const w = video.clientWidth;
+        const h = video.clientHeight;
+        if (!w || !h) return;
+        overlay.width = w;
+        overlay.height = h;
+        const ctx = overlay.getContext("2d");
+        ctx.clearRect(0, 0, w, h);
+        try {
+          const det = await faceapi.detectSingleFace(
+            video,
+            new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })
+          );
+          if (det) {
+            const scaleX = w / video.videoWidth;
+            const scaleY = h / video.videoHeight;
+            const box = det.box;
+            ctx.strokeStyle = "#22c55e";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(box.x * scaleX, box.y * scaleY, box.width * scaleX, box.height * scaleY);
+          }
+        } catch (_) {}
+      }, 350);
+    }
+
+    async function captureDescriptor() {
+      if (!modelsLoaded) throw new Error("Face models are still loading.");
+      if (video.readyState < 2) throw new Error("Camera is not ready.");
+      const detection = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 }))
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+      if (!detection || !detection.descriptor) {
+        throw new Error("No clear face detected. Look directly at the camera.");
+      }
+      return Array.from(detection.descriptor);
+    }
+
+    async function postToBackend(bodyObj) {
+      const res = await fetch(BACKEND_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(bodyObj)
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        return { ok: false, message: text || "Invalid response from server" };
+      }
+    }
+
+    async function submitRegister() {
+      const empId = document.getElementById("empId").value.trim();
+      const name = document.getElementById("empName").value.trim();
+      const department = document.getElementById("department").value.trim();
+
+      if (!empId || !name || !department) {
+        setStatus("Please enter Employee ID, Full Name, and Department.", "err");
+        return;
+      }
+
+      try {
+        setStatus("Scanning face for registration...");
+        const descriptor = await captureDescriptor();
+        const data = await postToBackend({ action: "REGISTER", empId, name, department, descriptor });
+        if (data.ok) {
+          setStatus(data.message || "Registered successfully.", "ok");
+          speak("Employee registered");
+        } else {
+          setStatus(data.message || "Registration failed.", "err");
+        }
+      } catch (err) {
+        setStatus(err.message || "Registration error", "err");
+      }
+    }
+
+    async function submitAttendance(action) {
+      try {
+        setStatus("Matching face for " + action.replace("_", " ") + "...");
+        const descriptor = await captureDescriptor();
+        const data = await postToBackend({ action, descriptor });
+        if (data.ok) {
+          setStatus(data.message || "Attendance recorded.", "ok");
+          speak(data.message || "Attendance recorded");
+          if (data.report) document.getElementById("reportBox").textContent = data.report;
+        } else {
+          setStatus(data.message || "Attendance failed.", "err");
+          speak(data.message || "Attendance failed");
+        }
+      } catch (err) {
+        setStatus(err.message || "Attendance error", "err");
+      }
+    }
+
+    async function fetchTodayReport() {
+      const empId = document.getElementById("reportEmpId").value.trim();
+      const reportBox = document.getElementById("reportBox");
+      reportBox.textContent = "Loading...";
+      try {
+        const url = BACKEND_URL + "?action=todayreport" + (empId ? "&empId=" + encodeURIComponent(empId) : "");
+        const res = await fetch(url);
+        const data = await res.json();
+        reportBox.textContent = data.report || data.message || "No data";
+      } catch (err) {
+        reportBox.textContent = "Failed to load report: " + (err.message || err);
+      }
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js?v=dept-v2").catch(() => {});
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      await loadModels();
+      if (currentMode !== "report") await startCamera();
+    });
+  </script>
+</body>
+</html>
