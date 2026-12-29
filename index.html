@@ -184,6 +184,13 @@
     const BACKEND_URL = "https://script.google.com/macros/s/AKfycbyCyIp4yFfq9W7TBtlFmazNTMc-PE6uIcaQEO3gcaF6va1xo7_u1DS3NXFYt51vpSR2/exec";
     const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
 
+    // ನಿಮ್ಮ Code.gs doPost(e) ನಲ್ಲಿ ಬಳಸಿರುವ action ಹೆಸರಿಗೆ ತಕ್ಕಂತೆ ಇಲ್ಲಿ ಬದಲಾಯಿಸಿ
+    const ACTION_MAP = {
+      in: "checkin",
+      out: "checkout",
+      report: "todayReport"
+    };
+
     const video = document.getElementById("video");
     const overlay = document.getElementById("overlay");
     const faceBadge = document.getElementById("faceBadge");
@@ -247,7 +254,8 @@
       requestAnimationFrame(detectLoop);
     }
 
-    async function postAttendance(action) {
+    async function postAttendance(actionKey) {
+      const action = ACTION_MAP[actionKey] || actionKey;
       if (!lastDescriptor) {
         statusText.textContent = "Face not detected. Look at the camera.";
         return;
@@ -256,7 +264,7 @@
       const res = await fetch(BACKEND_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action, descriptor: lastDescriptor })
+        body: JSON.stringify({ action, type: action, descriptor: lastDescriptor })
       });
       const data = await res.json();
       const msg = data.message || `${action} updated`;
@@ -267,15 +275,15 @@
 
     async function loadTodayReport() {
       statusText.textContent = "Loading today's report...";
-      const url = `${BACKEND_URL}?action=todayReport`;
+      const url = `${BACKEND_URL}?action=${encodeURIComponent(ACTION_MAP.report)}`;
       const res = await fetch(url);
       const data = await res.json();
       reportBox.textContent = data.report || JSON.stringify(data, null, 2);
       statusText.textContent = "Ready.";
     }
 
-    document.getElementById("btnCheckIn").addEventListener("click", () => postAttendance("CHECK_IN"));
-    document.getElementById("btnCheckOut").addEventListener("click", () => postAttendance("CHECK_OUT"));
+    document.getElementById("btnCheckIn").addEventListener("click", () => postAttendance("in"));
+    document.getElementById("btnCheckOut").addEventListener("click", () => postAttendance("out"));
     document.getElementById("btnReport").addEventListener("click", loadTodayReport);
     document.getElementById("btnVoice").addEventListener("click", () => speak(statusText.textContent));
     document.getElementById("btnAlerts").addEventListener("click", async () => {
