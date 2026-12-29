@@ -1,247 +1,31 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IRB Infrastructure Developers LTD - Attendance</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#003f6b">
-  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 520px;
-      margin: 0 auto;
-      padding: 16px;
-      background: #ffffff;
-      color: #111111;
-    }
-    .brand-box {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: #ffffff;
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
-    }
-    .brand-logo {
-      height: 36px;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
-    .brand-bar {
-      width: 4px;
-      height: 34px;
-      background: #e11d21;
-      border-radius: 2px;
-      flex-shrink: 0;
-    }
-    .brand-title {
-      color: #003f6b;
-      font-size: 20px;
-      font-weight: 800;
-      line-height: 1.05;
-      letter-spacing: 0.8px;
-    }
-    .brand-sub {
-      color: #111111;
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      margin-top: 3px;
-      text-transform: uppercase;
-    }
-    .app-subtitle {
-      margin: 8px 0 14px;
-      color: #334155;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    video {
-      width: 100%;
-      max-height: 320px;
-      border-radius: 8px;
-      background: #000000;
-      object-fit: cover;
-    }
-    input, button {
-      width: 100%;
-      padding: 10px;
-      margin-top: 8px;
-      box-sizing: border-box;
-      border-radius: 6px;
-      font-size: 15px;
-    }
-    input {
-      border: 1px solid #cccccc;
-    }
-    button {
-      border: none;
-      background: #003f6b;
-      color: #ffffff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .row button {
-      flex: 1;
-      margin-top: 0;
-    }
-    #status {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 6px;
-      background: #f1f5f9;
-      font-size: 14px;
-    }
-    h4 {
-      margin-top: 18px;
-      margin-bottom: 4px;
-    }
-  </style>
-</head>
-<body>
-  <div class="brand-box">
-    <img
-      src="logo.png"
-      alt="IRB Logo"
-      class="brand-logo"
-      onload="document.getElementById('fallbackBar').style.display='none'"
-      onerror="this.style.display='none'; document.getElementById('fallbackBar').style.display='inline-block'"
-    >
-    <span id="fallbackBar" class="brand-bar" style="display:none;"></span>
-    <div>
-      <div class="brand-title">IRB</div>
-      <div class="brand-sub">INFRASTRUCTURE DEVELOPERS LTD</div>
-    </div>
-  </div>
-  <p class="app-subtitle">Employee Face Attendance</p>
-
-  <video id="video" autoplay muted playsinline></video>
-  <div id="status">Loading face models...</div>
-
-  <div class="row">
-    <button type="button" onclick="markAttendance('IN')">Check IN</button>
-    <button type="button" onclick="markAttendance('OUT')">Check OUT</button>
-  </div>
-
-  <h4>Register Employee</h4>
-  <input id="empId" placeholder="Employee ID (e.g. E01)">
-  <input id="empName" placeholder="Employee Name">
-  <input id="empDept" placeholder="Department">
-  <button type="button" onclick="registerEmployee()">Capture &amp; Register Face</button>
-
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbyCyIp4yFfq9W7TBtlFmazNTMc-PE6uIcaQEO3gcaF6va1xo7_u1DS3NXFYt51vpSR2/exec";
-    const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
-
-    let employees = [];
-
-    function setStatus(msg) {
-      document.getElementById("status").textContent = msg;
-    }
-
-    async function init() {
-      try {
-        await Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
-
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user" },
-          audio: false
-        });
-        document.getElementById("video").srcObject = stream;
-
-        await loadEmployees();
-        setStatus("Ready.");
-      } catch (err) {
-        setStatus("Error: " + err.message);
-      }
-    }
-
-    async function loadEmployees() {
-      const res = await fetch(API_URL + "?action=getEmployees");
-      const data = await res.json();
-      employees = Array.isArray(data) ? data : (data.employees || []);
-    }
-
-    async function getDescriptor() {
-      const video = document.getElementById("video");
-      const detection = await faceapi
-        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
-        .withFaceLandmarks()
-        .withFaceDescriptor();
-      if (!detection) {
-        throw new Error("Face not detected. Look straight at the camera.");
-      }
-      return Array.from(detection.descriptor);
-    }
-
-    function euclideanDistance(a, b) {
-      let sum = 0;
-      for (let i = 0; i < a.length; i++) {
-        const diff = a[i] - b[i];
-        sum += diff * diff;
-      }
-      return Math.sqrt(sum);
-    }
-
-    async function registerEmployee() {
-      try {
-        const empId = document.getElementById("empId").value.trim();
-        const name = document.getElementById("empName").value.trim();
-        const department = document.getElementById("empDept").value.trim();
-        if (!empId || !name) {
-          setStatus("Enter Employee ID and Name.");
-          return;
-        }
-        setStatus("Capturing face...");
-        const descriptor = await getDescriptor();
-
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "register",
-            employeeId: empId,
-            name: name,
-            department: department,
-            descriptor: descriptor
-          })
-        });
-        const result = await res.json();
-        await loadEmployees();
-        setStatus(result.message || "Registered successfully.");
-      } catch (err) {
-        setStatus("Error: " + err.message);
-      }
-    }
-
     async function markAttendance(type) {
       try {
+        await loadEmployees();
         if (!employees.length) {
-          await loadEmployees();
+          setStatus("No employees loaded from sheet.");
+          return;
         }
         setStatus("Matching face...");
         const descriptor = await getDescriptor();
 
         let bestMatch = null;
-        let bestDistance = 0.55;
+        let bestDistance = 0.62;
+        let closestSeen = Infinity;
 
         for (const emp of employees) {
-          const saved = typeof emp.descriptor === "string"
-            ? JSON.parse(emp.descriptor)
-            : emp.descriptor;
-          if (!Array.isArray(saved)) continue;
+          const rawDesc = emp.descriptor ?? emp.Face_Descriptor ?? emp.face_descriptor;
+          if (!rawDesc) continue;
+
+          let saved;
+          try {
+            saved = typeof rawDesc === "string" ? JSON.parse(rawDesc) : rawDesc;
+          } catch (e) {
+            continue;
+          }
+          if (!Array.isArray(saved) || saved.length !== descriptor.length) continue;
+
           const dist = euclideanDistance(descriptor, saved);
+          if (dist < closestSeen) closestSeen = dist;
           if (dist < bestDistance) {
             bestDistance = dist;
             bestMatch = emp;
@@ -249,7 +33,11 @@
         }
 
         if (!bestMatch) {
-          setStatus("Face not matched.");
+          setStatus(
+            closestSeen === Infinity
+              ? "No valid face data found in Employees sheet."
+              : "Face not matched. Closest score: " + closestSeen.toFixed(2)
+          );
           return;
         }
 
@@ -268,14 +56,3 @@
         setStatus("Error: " + err.message);
       }
     }
-
-    window.addEventListener("load", init);
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js");
-      });
-    }
-  </script>
-</body>
-</html>
