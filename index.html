@@ -8,56 +8,71 @@
   <meta name="theme-color" content="#003f6b">
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
+    :root {
+      --irb-blue: #003f6b;
+      --irb-red: #d91b24;
+      --irb-dark: #111111;
+      --irb-strip: #e2e4e8;
+    }
     body {
       font-family: Arial, sans-serif;
-      max-width: 520px;
+      max-width: 540px;
       margin: 0 auto;
       padding: 16px;
       background: #ffffff;
-      color: #111111;
+      color: var(--irb-dark);
     }
-    .brand-box {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
+    .logo-card {
       background: #ffffff;
-      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      border: 1px solid #e2e8f0;
+      padding: 10px 12px;
+      margin-bottom: 10px;
     }
-    .brand-logo {
-      height: 36px;
-      width: auto;
+    .logo-img {
+      width: 100%;
+      max-height: 92px;
       object-fit: contain;
       display: block;
     }
-    .brand-bar {
-      width: 4px;
-      height: 34px;
-      background: #e11d21;
-      border-radius: 2px;
+    .logo-fallback {
+      display: none;
+    }
+    .logo-fallback-top {
+      display: flex;
+      align-items: stretch;
+      height: 56px;
+    }
+    .logo-red-bar {
+      width: 10px;
+      background: var(--irb-red);
+      margin-right: 10px;
       flex-shrink: 0;
     }
-    .brand-title {
-      color: #003f6b;
-      font-size: 20px;
-      font-weight: 800;
-      line-height: 1.05;
-      letter-spacing: 0.8px;
+    .logo-wordmark {
+      font-size: 48px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--irb-blue);
+      letter-spacing: 3px;
+      font-family: "Arial Black", Arial, sans-serif;
     }
-    .brand-sub {
-      color: #111111;
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      margin-top: 3px;
+    .logo-sub-strip {
+      background: var(--irb-strip);
+      color: var(--irb-dark);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-align: center;
+      padding: 5px 8px;
+      margin-top: 4px;
       text-transform: uppercase;
     }
     .app-subtitle {
-      margin: 8px 0 12px;
-      color: #334155;
-      font-size: 13px;
-      font-weight: 600;
+      margin: 4px 0 12px;
+      color: var(--irb-blue);
+      font-size: 15px;
+      font-weight: 700;
     }
     .cam-wrap {
       position: relative;
@@ -80,7 +95,7 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
-      background: rgba(17, 17, 17, 0.78);
+      background: rgba(17, 17, 17, 0.8);
       color: #ffffff;
     }
     .face-badge.detected {
@@ -95,70 +110,80 @@
       border-radius: 6px;
       font-size: 15px;
     }
-    input {
-      border: 1px solid #cccccc;
-    }
+    input { border: 1px solid #cbd5e1; }
     button {
       border: none;
-      background: #003f6b;
+      background: var(--irb-blue);
       color: #ffffff;
       font-weight: 600;
       cursor: pointer;
     }
-    button.secondary {
-      background: #1e293b;
-    }
-    button.alert-btn {
-      background: #e11d21;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .row button {
-      flex: 1;
-      margin-top: 0;
-    }
+    button.secondary { background: #1e293b; }
+    button.alert-btn { background: var(--irb-red); }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    .row button { flex: 1; margin-top: 0; }
     #status {
       margin-top: 10px;
       padding: 10px;
       border-radius: 6px;
       background: #f1f5f9;
       font-size: 14px;
-      border-left: 4px solid #003f6b;
+      border-left: 4px solid var(--irb-blue);
     }
     .toast {
       display: none;
       margin-top: 8px;
       padding: 10px 12px;
       border-radius: 6px;
-      background: #003f6b;
+      background: var(--irb-blue);
       color: #ffffff;
       font-size: 14px;
       font-weight: 600;
     }
-    h4 {
-      margin-top: 18px;
-      margin-bottom: 4px;
+    .report-box {
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 14px;
+      line-height: 1.55;
     }
+    .report-title {
+      font-weight: 800;
+      color: var(--irb-blue);
+      margin-bottom: 6px;
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+    .report-meta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #475569;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 6px;
+    }
+    h4 { margin-top: 18px; margin-bottom: 4px; }
   </style>
 </head>
 <body>
-  <div class="brand-box">
+  <div class="logo-card">
     <img
       src="logo.png"
-      alt="IRB Logo"
-      class="brand-logo"
-      onload="document.getElementById('fallbackBar').style.display='none'"
-      onerror="this.style.display='none'; document.getElementById('fallbackBar').style.display='inline-block'"
+      alt="IRB Infrastructure Developers LTD"
+      class="logo-img"
+      onload="document.getElementById('logoFallback').style.display='none'"
+      onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block'"
     >
-    <span id="fallbackBar" class="brand-bar" style="display:none;"></span>
-    <div>
-      <div class="brand-title">IRB</div>
-      <div class="brand-sub">INFRASTRUCTURE DEVELOPERS LTD</div>
+    <div id="logoFallback" class="logo-fallback">
+      <div class="logo-fallback-top">
+        <div class="logo-red-bar"></div>
+        <div class="logo-wordmark">IRB</div>
+      </div>
+      <div class="logo-sub-strip">INFRASTRUCTURE DEVELOPERS LTD</div>
     </div>
   </div>
+
   <p class="app-subtitle">Employee Face Attendance</p>
 
   <div class="cam-wrap">
@@ -179,8 +204,15 @@
     <button type="button" class="alert-btn" onclick="requestNotifyPermission()">Enable Alerts</button>
   </div>
 
+  <div class="report-box">
+    <div class="report-title">Today's Attendance Report (View-Only)</div>
+    <div id="reportBody">Scan face and press Check IN/OUT or View My Today's Report to view today's summary.</div>
+    <button type="button" class="secondary" onclick="viewMyReport()">View My Today's Report</button>
+    <div class="report-meta">View-Only Mode • Corrections &amp; Missed OUT handled by HR/Admin in Sheet</div>
+  </div>
+
   <h4>Register Employee</h4>
-  <input id="empId" placeholder="Employee ID (e.g. E01)">
+  <input id="empId" placeholder="Employee ID (e.g. MRME-N302014)">
   <input id="empName" placeholder="Employee Name">
   <input id="empDept" placeholder="Department">
   <button type="button" onclick="registerEmployee()">Capture &amp; Register Face</button>
@@ -191,7 +223,7 @@
 
     let employees = [];
     let faceMonitorTimer = null;
-    let lastFaceSpokenAt = 0;
+    let lastFaceToneAt = 0;
 
     function setStatus(msg) {
       document.getElementById("status").textContent = msg;
@@ -202,12 +234,7 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        const notes = kind === "error"
-          ? [330, 240]
-          : kind === "face"
-            ? [660]
-            : [587.33, 880];
-
+        const notes = kind === "error" ? [330, 240] : kind === "face" ? [660] : [587.33, 880];
         let t = ctx.currentTime;
         notes.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
@@ -231,7 +258,7 @@
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = "en-IN";
-        utter.rate = 1.0;
+        utter.rate = 0.95;
         window.speechSynthesis.speak(utter);
       } catch (e) {}
     }
@@ -242,54 +269,58 @@
         return;
       }
       const perm = await Notification.requestPermission();
-      if (perm === "granted") {
-        showPresentAlert("Official notifications enabled.", "success");
-      } else {
-        showPresentAlert("Notification permission denied.", "error");
-      }
+      showPresentAlert(
+        perm === "granted" ? "Official notifications enabled." : "Notification permission denied.",
+        perm === "granted" ? "success" : "error"
+      );
     }
 
     function showPresentAlert(message, toneType) {
       playOfficialTone(toneType || "success");
       speak(message);
-
       const toast = document.getElementById("toast");
       toast.textContent = message;
-      toast.style.background = toneType === "error" ? "#e11d21" : "#003f6b";
+      toast.style.background = toneType === "error" ? "#d91b24" : "#003f6b";
       toast.style.display = "block";
       clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => {
-        toast.style.display = "none";
-      }, 4500);
+      toast._timer = setTimeout(() => { toast.style.display = "none"; }, 4500);
 
       if ("Notification" in window && Notification.permission === "granted") {
-        try {
-          new Notification("IRB Attendance", {
-            body: message,
-            icon: "icon-192.png"
-          });
-        } catch (e) {}
+        try { new Notification("IRB Attendance", { body: message, icon: "icon-192.png" }); } catch (e) {}
       }
+    }
+
+    function renderReport(empId, empName, report) {
+      const box = document.getElementById("reportBody");
+      if (!report || !report.today) {
+        box.textContent = "No report available.";
+        return;
+      }
+      const t = report.today;
+      const m = report.monthSummary || {};
+      box.innerHTML =
+        "<div><strong>Employee:</strong> " + empName + " (" + empId + ")</div>" +
+        "<div><strong>Date:</strong> " + t.date + " | <strong>IN:</strong> " + t.checkIn + " | <strong>OUT:</strong> " + t.checkOut + "</div>" +
+        "<div><strong>Working Hours:</strong> " + t.workingHours + " | <strong>Normal Duty:</strong> " + t.normalDuty + " | <strong>OT:</strong> " + t.overtime + "</div>" +
+        "<div><strong>Status:</strong> " + t.status + " | <strong>Remarks:</strong> " + t.remarks + "</div>" +
+        "<div><strong>Month (" + (m.month || "-") + "):</strong> Present " + (m.presentDays || 0) +
+        " | Missed OUT " + (m.missedOutDays || 0) + " | Late " + (m.lateDays || 0) +
+        " | OT " + (m.totalOvertime || "00:00 Hrs") + "</div>";
     }
 
     function startFaceMonitor() {
       const badge = document.getElementById("faceBadge");
       const video = document.getElementById("video");
       if (faceMonitorTimer) clearInterval(faceMonitorTimer);
-
       faceMonitorTimer = setInterval(async () => {
         if (!video.srcObject || video.readyState < 2) return;
         try {
-          const det = await faceapi.detectSingleFace(
-            video,
-            new faceapi.TinyFaceDetectorOptions()
-          );
+          const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions());
           if (det) {
             badge.textContent = "Face: Dedicated / Detected";
             badge.classList.add("detected");
-            const now = Date.now();
-            if (now - lastFaceSpokenAt > 12000) {
-              lastFaceSpokenAt = now;
+            if (Date.now() - lastFaceToneAt > 12000) {
+              lastFaceToneAt = Date.now();
               playOfficialTone("face");
             }
           } else {
@@ -308,28 +339,13 @@
       }
       const rec = new SpeechRec();
       rec.lang = "en-IN";
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-
-      setStatus("Listening... Say 'Check in', 'Check out', or 'Register'.");
-      speak("Listening for command");
-
       rec.onresult = (event) => {
         const transcript = (event.results[0][0].transcript || "").toLowerCase();
-        setStatus("Heard: " + transcript);
-        if (transcript.includes("out")) {
-          markAttendance("OUT");
-        } else if (transcript.includes("register") || transcript.includes("capture")) {
-          registerEmployee();
-        } else {
-          markAttendance("IN");
-        }
+        if (transcript.includes("out")) markAttendance("OUT");
+        else if (transcript.includes("report")) viewMyReport();
+        else if (transcript.includes("register")) registerEmployee();
+        else markAttendance("IN");
       };
-
-      rec.onerror = () => {
-        showPresentAlert("Voice capture failed. Try again.", "error");
-      };
-
       rec.start();
     }
 
@@ -340,13 +356,8 @@
           faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
           faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
         ]);
-
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user" },
-          audio: false
-        });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
         document.getElementById("video").srcObject = stream;
-
         await loadEmployees();
         startFaceMonitor();
         setStatus("Ready.");
@@ -365,23 +376,55 @@
 
     async function getDescriptor() {
       const video = document.getElementById("video");
-      const detection = await faceapi
+      const det = await faceapi
         .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
         .withFaceLandmarks()
         .withFaceDescriptor();
-      if (!detection) {
-        throw new Error("Face not detected. Look straight at the camera.");
-      }
-      return Array.from(detection.descriptor);
+      if (!det) throw new Error("Face not detected. Look straight at the camera.");
+      return Array.from(det.descriptor);
     }
 
     function euclideanDistance(a, b) {
       let sum = 0;
-      for (let i = 0; i < a.length; i++) {
-        const diff = a[i] - b[i];
-        sum += diff * diff;
-      }
+      for (let i = 0; i < a.length; i++) sum += (a[i] - b[i]) * (a[i] - b[i]);
       return Math.sqrt(sum);
+    }
+
+    async function matchEmployeeByFace() {
+      await loadEmployees();
+      if (!employees.length) throw new Error("No employees loaded from sheet.");
+      const descriptor = await getDescriptor();
+      let bestMatch = null;
+      let bestDist = 0.62;
+      for (const emp of employees) {
+        const raw = emp.descriptor ?? emp.Face_Descriptor;
+        if (!raw) continue;
+        let saved;
+        try { saved = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { continue; }
+        if (!Array.isArray(saved) || saved.length !== descriptor.length) continue;
+        const d = euclideanDistance(descriptor, saved);
+        if (d < bestDist) { bestDist = d; bestMatch = emp; }
+      }
+      if (!bestMatch) throw new Error("Face not matched.");
+      return bestMatch;
+    }
+
+    async function viewMyReport() {
+      try {
+        setStatus("Matching face for report...");
+        const emp = await matchEmployeeByFace();
+        const empId = emp.employeeId || emp.Employee_ID;
+        const empName = emp.name || emp.Name;
+        const res = await fetch(API_URL + "?action=getReport&employeeId=" + encodeURIComponent(empId));
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.message || "Report fetch failed");
+        renderReport(empId, empName, data.report);
+        setStatus("Viewing today's report (View-Only) - " + empName);
+        showPresentAlert("Showing today's attendance report for " + empName, "success");
+      } catch (err) {
+        setStatus("Error: " + err.message);
+        showPresentAlert(err.message, "error");
+      }
     }
 
     async function registerEmployee() {
@@ -395,24 +438,15 @@
           return;
         }
         setStatus("Capturing face...");
-        speak("Capturing face");
         const descriptor = await getDescriptor();
-
         const res = await fetch(API_URL, {
           method: "POST",
-          body: JSON.stringify({
-            action: "register",
-            employeeId: empId,
-            name: name,
-            department: department,
-            descriptor: descriptor
-          })
+          body: JSON.stringify({ action: "register", employeeId: empId, name, department, descriptor })
         });
         const result = await res.json();
         await loadEmployees();
-        const msg = result.message || "Registered successfully.";
-        setStatus(msg);
-        showPresentAlert(msg + " - " + name, "success");
+        setStatus(result.message || "Registered");
+        showPresentAlert((result.message || "Registered") + " for " + name, "success");
       } catch (err) {
         setStatus("Error: " + err.message);
         showPresentAlert("Registration error: " + err.message, "error");
@@ -421,62 +455,29 @@
 
     async function markAttendance(type) {
       try {
-        await loadEmployees();
-        if (!employees.length) {
-          setStatus("No employees loaded from sheet.");
-          showPresentAlert("No employees loaded from sheet.", "error");
-          return;
-        }
         setStatus("Matching face...");
-        const descriptor = await getDescriptor();
+        const emp = await matchEmployeeByFace();
+        const empId = emp.employeeId || emp.Employee_ID;
+        const empName = emp.name || emp.Name;
 
-        let bestMatch = null;
-        let bestDistance = 0.62;
-        let closestSeen = Infinity;
-
-        for (const emp of employees) {
-          const rawDesc = emp.descriptor ?? emp.Face_Descriptor ?? emp.face_descriptor;
-          if (!rawDesc) continue;
-
-          let saved;
-          try {
-            saved = typeof rawDesc === "string" ? JSON.parse(rawDesc) : rawDesc;
-          } catch (e) {
-            continue;
-          }
-          if (!Array.isArray(saved) || saved.length !== descriptor.length) continue;
-
-          const dist = euclideanDistance(descriptor, saved);
-          if (dist < closestSeen) closestSeen = dist;
-          if (dist < bestDistance) {
-            bestDistance = dist;
-            bestMatch = emp;
-          }
-        }
-
-        if (!bestMatch) {
-          const msg = closestSeen === Infinity
-            ? "No valid face data found in Employees sheet."
-            : "Face not matched. Closest score: " + closestSeen.toFixed(2);
-          setStatus(msg);
-          showPresentAlert(msg, "error");
-          return;
-        }
-
-        const empName = bestMatch.name || bestMatch.Name;
         const res = await fetch(API_URL, {
           method: "POST",
-          body: JSON.stringify({
-            action: "attendance",
-            type: type,
-            employeeId: bestMatch.employeeId || bestMatch.Employee_ID,
-            name: empName
-          })
+          body: JSON.stringify({ action: "attendance", type, employeeId: empId, name: empName })
         });
         const result = await res.json();
-        const msg = (result.message || (type + " recorded")) + " - " + empName;
-        setStatus(msg);
-        showPresentAlert("Present: " + empName + " (" + type + ")", "success");
+        if (result.report) renderReport(empId, empName, result.report);
+
+        if (!result.ok) {
+          setStatus(result.message + " - " + empName);
+          showPresentAlert(empName + ", " + result.message, "error");
+          return;
+        }
+
+        const spoken = type === "IN"
+          ? "Attendance marked. Welcome, " + empName + ". Checked in."
+          : "Thank you, " + empName + ". Checked out.";
+        setStatus((type === "IN" ? "Checked IN" : "Checked OUT") + " - " + empName + " (" + result.time + ")");
+        showPresentAlert(spoken, "success");
       } catch (err) {
         setStatus("Error: " + err.message);
         showPresentAlert("Attendance error: " + err.message, "error");
@@ -484,11 +485,8 @@
     }
 
     window.addEventListener("load", init);
-
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js");
-      });
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
     }
   </script>
 </body>
