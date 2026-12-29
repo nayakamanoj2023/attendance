@@ -1,6 +1,7 @@
 {
   "name": "IRB Attendance",
   "short_name": "IRB Attendance",
+  "description": "IRB Infrastructure Developers LTD Employee Face Attendance",
   "id": "/attendance/",
   "start_url": "/attendance/",
   "scope": "/attendance/",
