@@ -3,309 +3,201 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#003f6b" />
-  <meta name="description" content="IRB Infrastructure Developers LTD Employee Face Attendance" />
-  <title>Employee Face Attendance - IRB</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="images%20(2).jpeg" />
-  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <title>IRB Attendance</title>
   <style>
-    :root {
-      --irb-blue: #003f6b;
-      --irb-red: #b91c1c;
-      --bg: #f3f6f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #475569;
-      --border: #dbe3ec;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .topbar {
-      background: var(--irb-blue);
-      color: #fff;
-      padding: 12px 16px;
-      font-weight: 700;
-      text-align: center;
-    }
-    .wrap {
-      max-width: 520px;
-      margin: 14px auto 32px;
-      padding: 0 12px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    }
-    .logo-box {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 110px;
-      background: #fff;
-      overflow: hidden;
-    }
-    .logo-box img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-    h1 {
-      margin: 4px 0 10px;
-      font-size: 20px;
-      color: var(--irb-blue);
-    }
-    .video-wrap {
-      position: relative;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #111827;
-      aspect-ratio: 3 / 4;
-    }
-    video, canvas {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    canvas {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-    .badge {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      background: rgba(15, 23, 42, 0.82);
-      color: #fff;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .status {
-      background: #eef2f6;
-      border-radius: 10px;
-      padding: 12px;
-      font-weight: 600;
-      margin-bottom: 10px;
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 13px 12px;
-      font-size: 15px;
-      font-weight: 700;
-      color: #fff;
-      cursor: pointer;
-    }
-    .btn-primary { background: var(--irb-blue); }
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #eef2f6; color: #162232; padding: 14px; }
+    .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+    .video-box { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #111; border-radius: 12px; overflow: hidden; }
+    video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .status { margin-top: 12px; background: #f1f4f8; padding: 12px 14px; border-radius: 10px; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    button { border: none; border-radius: 10px; padding: 14px 10px; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; }
+    .btn-blue { background: #0c476e; }
     .btn-dark { background: #1e293b; }
-    .btn-danger { background: var(--irb-red); }
-    .btn-full { width: 100%; }
-    .report-title {
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      color: var(--irb-blue);
-      margin-bottom: 8px;
-    }
-    .report-body {
-      font-size: 14px;
-      line-height: 1.55;
-      white-space: pre-line;
-    }
-    .muted {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 8px;
-    }
+    .btn-red { background: #b91c1c; }
+    .btn-full { width: 100%; margin-top: 10px; }
+    .report-title { font-size: 13px; font-weight: 700; letter-spacing: 0.4px; color: #0c476e; margin-bottom: 6px; }
+    pre { margin: 8px 0 12px; white-space: pre-wrap; background: #f8fafc; padding: 10px; border-radius: 10px; font-size: 13px; }
+    .note { font-size: 12px; color: #526071; text-align: center; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    input { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
   </style>
 </head>
 <body>
-  <div class="topbar">IRB Infrastructure Developers LTD</div>
   <div class="wrap">
-    <div class="card logo-box">
-      <img src="images%20(2).jpeg" alt="IRB Infrastructure Developers LTD Logo" />
-    </div>
-
     <div class="card">
-      <h1>Employee Face Attendance</h1>
-      <div class="video-wrap">
+      <div class="video-box">
         <video id="video" autoplay muted playsinline></video>
         <canvas id="overlay"></canvas>
-        <div class="badge" id="faceBadge">Face: Searching...</div>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="status" id="statusText">Loading models...</div>
+      <div id="status" class="status">Loading camera &amp; face models...</div>
+      <div class="row">
+        <input id="empIdInput" type="text" placeholder="Optional Emp ID (e.g. IRB001)" />
+      </div>
       <div class="grid">
-        <button class="btn-primary" id="btnCheckIn" type="button">Check IN</button>
-        <button class="btn-primary" id="btnCheckOut" type="button">Check OUT</button>
-        <button class="btn-dark" id="btnVoice" type="button">Voice Capture</button>
-        <button class="btn-danger" id="btnAlerts" type="button">Enable Alerts</button>
+        <button class="btn-blue" onclick="sendPunch('CHECK_IN')">Check IN</button>
+        <button class="btn-blue" onclick="sendPunch('CHECK_OUT')">Check OUT</button>
+        <button class="btn-dark" onclick="startVoiceCapture()">Voice Capture</button>
+        <button class="btn-red" onclick="enableAlerts()">Enable Alerts</button>
       </div>
     </div>
 
     <div class="card">
       <div class="report-title">TODAY'S ATTENDANCE REPORT (VIEW-ONLY)</div>
-      <div class="report-body" id="reportBox">No report loaded yet.</div>
-      <button class="btn-dark btn-full" id="btnReport" type="button" style="margin-top:12px;">
-        View My Today's Report
-      </button>
-      <div class="muted">
-        View-Only Mode • Corrections &amp; Missed OUT handled by HR/Admin in Sheet
-      </div>
+      <pre id="reportBox">No report loaded yet.</pre>
+      <button class="btn-dark btn-full" onclick="loadTodayReport()">View My Today's Report</button>
+      <div class="note">View-Only Mode &bull; Corrections &amp; Missed OUT handled by HR/Admin in Sheet</div>
     </div>
   </div>
 
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <script>
-    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbyCyIp4yFfq9W7TBtlFmazNTMc-PE6uIcaQEO3gcaF6va1xo7_u1DS3NXFYt51vpSR2/exec";
+    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbxTV3JxvlJ9YChoqmbDwcj9JE4EPWmV7_h1mTz76B5T0srDVZENUKGZScwDIpvdP3jQVg/exec";
     const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
 
-    // ನಿಮ್ಮ Code.gs doPost(e) ನಲ್ಲಿ ಬಳಸಿರುವ action ಹೆಸರಿಗೆ ತಕ್ಕಂತೆ ಇಲ್ಲಿ ಬದಲಾಯಿಸಿ
-    const ACTION_MAP = {
-      in: "checkin",
-      out: "checkout",
-      report: "todayReport"
-    };
-
-    const video = document.getElementById("video");
-    const overlay = document.getElementById("overlay");
-    const faceBadge = document.getElementById("faceBadge");
-    const statusText = document.getElementById("statusText");
-    const reportBox = document.getElementById("reportBox");
-
     let modelsReady = false;
-    let lastDescriptor = null;
+    let alertsEnabled = false;
+    let latestDescriptor = null;
 
-    function speak(message) {
-      if (!("speechSynthesis" in window)) return;
+    function setStatus(msg) {
+      document.getElementById("status").textContent = msg;
+    }
+
+    function speak(msg) {
+      if (!alertsEnabled || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(message);
-      utter.lang = "en-IN";
-      window.speechSynthesis.speak(utter);
+      const u = new SpeechSynthesisUtterance(msg);
+      window.speechSynthesis.speak(u);
     }
 
-    async function startCamera() {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user" },
-        audio: false
-      });
-      video.srcObject = stream;
-      await video.play();
-    }
+    async function initApp() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        const video = document.getElementById("video");
+        video.srcObject = stream;
+        await video.play();
 
-    async function loadModels() {
-      await Promise.all([
-        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-      ]);
-      modelsReady = true;
-      statusText.textContent = "Ready.";
-      detectLoop();
+        setStatus("Loading face recognition models...");
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsReady = true;
+        setStatus("Ready — align face for Check IN / Check OUT");
+        detectLoop();
+      } catch (err) {
+        setStatus("Camera/Model error: " + err.message);
+      }
     }
 
     async function detectLoop() {
-      if (!modelsReady) return;
+      const video = document.getElementById("video");
+      const canvas = document.getElementById("overlay");
       const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
-      const detection = await faceapi
-        .detectSingleFace(video, options)
-        .withFaceLandmarks()
-        .withFaceDescriptor();
 
-      const ctx = overlay.getContext("2d");
-      overlay.width = video.videoWidth || 300;
-      overlay.height = video.videoHeight || 400;
-      ctx.clearRect(0, 0, overlay.width, overlay.height);
+      setInterval(async () => {
+        if (!modelsReady || video.readyState < 2) return;
+        const dims = faceapi.matchDimensions(canvas, video, true);
+        const det = await faceapi
+          .detectSingleFace(video, options)
+          .withFaceLandmarks()
+          .withFaceDescriptor();
 
-      if (detection) {
-        lastDescriptor = Array.from(detection.descriptor);
-        faceBadge.textContent = "Face: Detected";
-        const box = detection.detection.box;
-        ctx.strokeStyle = "#22c55e";
-        ctx.lineWidth = 3;
-        ctx.strokeRect(box.x, box.y, box.width, box.height);
-      } else {
-        faceBadge.textContent = "Face: Searching...";
-      }
-      requestAnimationFrame(detectLoop);
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (det) {
+          const resized = faceapi.resizeResults(det, dims);
+          faceapi.draw.drawDetections(canvas, resized);
+          latestDescriptor = Array.from(det.descriptor);
+        } else {
+          latestDescriptor = null;
+        }
+      }, 600);
     }
 
-    async function postAttendance(actionKey) {
-      const action = ACTION_MAP[actionKey] || actionKey;
-      if (!lastDescriptor) {
-        statusText.textContent = "Face not detected. Look at the camera.";
+    async function sendPunch(action) {
+      const empId = document.getElementById("empIdInput").value.trim();
+      if (!latestDescriptor && !empId) {
+        setStatus("Face not detected. Enter Emp ID or show clear face.");
         return;
       }
-      statusText.textContent = `Submitting ${action}...`;
-      const res = await fetch(BACKEND_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action, type: action, descriptor: lastDescriptor })
-      });
-      const data = await res.json();
-      const msg = data.message || `${action} updated`;
-      statusText.textContent = msg;
-      speak(msg);
-      if (data.report) reportBox.textContent = data.report;
+
+      setStatus("Sending " + action + "...");
+      try {
+        const res = await fetch(BACKEND_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: action,
+            empId: empId,
+            descriptor: latestDescriptor
+          })
+        });
+        const data = await res.json();
+        const msg = data.message || "Unknown response";
+        setStatus(msg);
+        speak(msg);
+        if (data.report) {
+          document.getElementById("reportBox").textContent = data.report;
+        }
+      } catch (err) {
+        setStatus("Network error: " + err.message);
+      }
     }
 
     async function loadTodayReport() {
-      statusText.textContent = "Loading today's report...";
-      const url = `${BACKEND_URL}?action=${encodeURIComponent(ACTION_MAP.report)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      reportBox.textContent = data.report || JSON.stringify(data, null, 2);
-      statusText.textContent = "Ready.";
-    }
-
-    document.getElementById("btnCheckIn").addEventListener("click", () => postAttendance("in"));
-    document.getElementById("btnCheckOut").addEventListener("click", () => postAttendance("out"));
-    document.getElementById("btnReport").addEventListener("click", loadTodayReport);
-    document.getElementById("btnVoice").addEventListener("click", () => speak(statusText.textContent));
-    document.getElementById("btnAlerts").addEventListener("click", async () => {
-      if (!("Notification" in window)) return;
-      const perm = await Notification.requestPermission();
-      statusText.textContent = `Alerts permission: ${perm}`;
-    });
-
-    (async () => {
+      const empId = encodeURIComponent(document.getElementById("empIdInput").value.trim());
+      setStatus("Loading today's report...");
       try {
-        await startCamera();
-        await loadModels();
+        const url = BACKEND_URL + "?action=todayreport" + (empId ? "&empId=" + empId : "");
+        const res = await fetch(url);
+        const data = await res.json();
+        document.getElementById("reportBox").textContent = data.report || data.message || "No data";
+        setStatus(data.ok ? "Report loaded" : (data.message || "Report error"));
       } catch (err) {
-        statusText.textContent = `Init error: ${err.message}`;
+        setStatus("Report error: " + err.message);
       }
-    })();
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js");
-      });
     }
+
+    function startVoiceCapture() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setStatus("Voice capture not supported in this browser");
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "en-IN";
+      setStatus("Listening... say Check IN or Check OUT");
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript.toLowerCase();
+        if (text.includes("out")) sendPunch("CHECK_OUT");
+        else sendPunch("CHECK_IN");
+      };
+      rec.onerror = () => setStatus("Voice capture failed");
+      rec.start();
+    }
+
+    function enableAlerts() {
+      alertsEnabled = true;
+      setStatus("Voice alerts enabled");
+      speak("Alerts enabled");
+    }
+
+    window.addEventListener("load", () => {
+      const waitLib = setInterval(() => {
+        if (window.faceapi) {
+          clearInterval(waitLib);
+          initApp();
+        }
+      }, 150);
+    });
   </script>
 </body>
 </html>
