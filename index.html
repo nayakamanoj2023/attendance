@@ -169,11 +169,12 @@
 <body>
   <div class="logo-card">
     <img
-      src="logo.png"
+      id="irbLogo"
+      src="images%20(2).jpeg"
       alt="IRB Infrastructure Developers LTD"
       class="logo-img"
       onload="document.getElementById('logoFallback').style.display='none'"
-      onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block'"
+      onerror="if (!this.dataset.triedPng) { this.dataset.triedPng='1'; this.src='logo.png'; } else { this.style.display='none'; document.getElementById('logoFallback').style.display='block'; }"
     >
     <div id="logoFallback" class="logo-fallback">
       <div class="logo-fallback-top">
