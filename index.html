@@ -54,17 +54,38 @@
       text-transform: uppercase;
     }
     .app-subtitle {
-      margin: 8px 0 14px;
+      margin: 8px 0 12px;
       color: #334155;
       font-size: 13px;
       font-weight: 600;
     }
+    .cam-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #000000;
+    }
     video {
       width: 100%;
       max-height: 320px;
-      border-radius: 8px;
-      background: #000000;
+      display: block;
       object-fit: cover;
+    }
+    .face-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(17, 17, 17, 0.78);
+      color: #ffffff;
+    }
+    .face-badge.detected {
+      background: rgba(22, 163, 74, 0.92);
+      color: #ffffff;
     }
     input, button {
       width: 100%;
@@ -84,6 +105,12 @@
       font-weight: 600;
       cursor: pointer;
     }
+    button.secondary {
+      background: #1e293b;
+    }
+    button.alert-btn {
+      background: #e11d21;
+    }
     .row {
       display: flex;
       gap: 8px;
@@ -99,6 +126,17 @@
       border-radius: 6px;
       background: #f1f5f9;
       font-size: 14px;
+      border-left: 4px solid #003f6b;
+    }
+    .toast {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #003f6b;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
     }
     h4 {
       margin-top: 18px;
@@ -123,12 +161,22 @@
   </div>
   <p class="app-subtitle">Employee Face Attendance</p>
 
-  <video id="video" autoplay muted playsinline></video>
+  <div class="cam-wrap">
+    <video id="video" autoplay muted playsinline></video>
+    <div id="faceBadge" class="face-badge">Face: Searching...</div>
+  </div>
+
+  <div id="toast" class="toast"></div>
   <div id="status">Loading face models...</div>
 
   <div class="row">
     <button type="button" onclick="markAttendance('IN')">Check IN</button>
     <button type="button" onclick="markAttendance('OUT')">Check OUT</button>
+  </div>
+
+  <div class="row">
+    <button type="button" class="secondary" onclick="startVoiceCommand()">Voice Capture</button>
+    <button type="button" class="alert-btn" onclick="requestNotifyPermission()">Enable Alerts</button>
   </div>
 
   <h4>Register Employee</h4>
@@ -142,9 +190,147 @@
     const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
 
     let employees = [];
+    let faceMonitorTimer = null;
+    let lastFaceSpokenAt = 0;
 
     function setStatus(msg) {
       document.getElementById("status").textContent = msg;
+    }
+
+    function playOfficialTone(kind) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = kind === "error"
+          ? [330, 240]
+          : kind === "face"
+            ? [660]
+            : [587.33, 880];
+
+        let t = ctx.currentTime;
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, t + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.14, t + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.14 + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t + idx * 0.14);
+          osc.stop(t + idx * 0.14 + 0.2);
+        });
+      } catch (e) {}
+    }
+
+    function speak(text) {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "en-IN";
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    async function requestNotifyPermission() {
+      if (!("Notification" in window)) {
+        showPresentAlert("Notifications not supported in this browser.", "error");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        showPresentAlert("Official notifications enabled.", "success");
+      } else {
+        showPresentAlert("Notification permission denied.", "error");
+      }
+    }
+
+    function showPresentAlert(message, toneType) {
+      playOfficialTone(toneType || "success");
+      speak(message);
+
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.style.background = toneType === "error" ? "#e11d21" : "#003f6b";
+      toast.style.display = "block";
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.style.display = "none";
+      }, 4500);
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification("IRB Attendance", {
+            body: message,
+            icon: "icon-192.png"
+          });
+        } catch (e) {}
+      }
+    }
+
+    function startFaceMonitor() {
+      const badge = document.getElementById("faceBadge");
+      const video = document.getElementById("video");
+      if (faceMonitorTimer) clearInterval(faceMonitorTimer);
+
+      faceMonitorTimer = setInterval(async () => {
+        if (!video.srcObject || video.readyState < 2) return;
+        try {
+          const det = await faceapi.detectSingleFace(
+            video,
+            new faceapi.TinyFaceDetectorOptions()
+          );
+          if (det) {
+            badge.textContent = "Face: Dedicated / Detected";
+            badge.classList.add("detected");
+            const now = Date.now();
+            if (now - lastFaceSpokenAt > 12000) {
+              lastFaceSpokenAt = now;
+              playOfficialTone("face");
+            }
+          } else {
+            badge.textContent = "Face: Searching...";
+            badge.classList.remove("detected");
+          }
+        } catch (e) {}
+      }, 1500);
+    }
+
+    function startVoiceCommand() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showPresentAlert("Voice command not supported here. Use buttons.", "error");
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      setStatus("Listening... Say 'Check in', 'Check out', or 'Register'.");
+      speak("Listening for command");
+
+      rec.onresult = (event) => {
+        const transcript = (event.results[0][0].transcript || "").toLowerCase();
+        setStatus("Heard: " + transcript);
+        if (transcript.includes("out")) {
+          markAttendance("OUT");
+        } else if (transcript.includes("register") || transcript.includes("capture")) {
+          registerEmployee();
+        } else {
+          markAttendance("IN");
+        }
+      };
+
+      rec.onerror = () => {
+        showPresentAlert("Voice capture failed. Try again.", "error");
+      };
+
+      rec.start();
     }
 
     async function init() {
@@ -162,9 +348,12 @@
         document.getElementById("video").srcObject = stream;
 
         await loadEmployees();
+        startFaceMonitor();
         setStatus("Ready.");
+        playOfficialTone("success");
       } catch (err) {
         setStatus("Error: " + err.message);
+        playOfficialTone("error");
       }
     }
 
@@ -202,9 +391,11 @@
         const department = document.getElementById("empDept").value.trim();
         if (!empId || !name) {
           setStatus("Enter Employee ID and Name.");
+          playOfficialTone("error");
           return;
         }
         setStatus("Capturing face...");
+        speak("Capturing face");
         const descriptor = await getDescriptor();
 
         const res = await fetch(API_URL, {
@@ -219,9 +410,12 @@
         });
         const result = await res.json();
         await loadEmployees();
-        setStatus(result.message || "Registered successfully.");
+        const msg = result.message || "Registered successfully.";
+        setStatus(msg);
+        showPresentAlert(msg + " - " + name, "success");
       } catch (err) {
         setStatus("Error: " + err.message);
+        showPresentAlert("Registration error: " + err.message, "error");
       }
     }
 
@@ -230,6 +424,7 @@
         await loadEmployees();
         if (!employees.length) {
           setStatus("No employees loaded from sheet.");
+          showPresentAlert("No employees loaded from sheet.", "error");
           return;
         }
         setStatus("Matching face...");
@@ -260,27 +455,31 @@
         }
 
         if (!bestMatch) {
-          setStatus(
-            closestSeen === Infinity
-              ? "No valid face data found in Employees sheet."
-              : "Face not matched. Closest score: " + closestSeen.toFixed(2)
-          );
+          const msg = closestSeen === Infinity
+            ? "No valid face data found in Employees sheet."
+            : "Face not matched. Closest score: " + closestSeen.toFixed(2);
+          setStatus(msg);
+          showPresentAlert(msg, "error");
           return;
         }
 
+        const empName = bestMatch.name || bestMatch.Name;
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({
             action: "attendance",
             type: type,
             employeeId: bestMatch.employeeId || bestMatch.Employee_ID,
-            name: bestMatch.name || bestMatch.Name
+            name: empName
           })
         });
         const result = await res.json();
-        setStatus((result.message || (type + " recorded")) + " - " + (bestMatch.name || bestMatch.Name));
+        const msg = (result.message || (type + " recorded")) + " - " + empName;
+        setStatus(msg);
+        showPresentAlert("Present: " + empName + " (" + type + ")", "success");
       } catch (err) {
         setStatus("Error: " + err.message);
+        showPresentAlert("Attendance error: " + err.message, "error");
       }
     }
 
