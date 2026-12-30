@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="kn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -37,20 +37,41 @@
       margin-bottom: 14px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
     }
-    .header img {
-      height: 48px;
-      width: auto;
-      max-width: 96px;
-      object-fit: contain;
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .logo-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
       background: #fff;
-      border-radius: 8px;
-      padding: 4px;
+      color: var(--irb-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      overflow: hidden;
       flex-shrink: 0;
+      padding: 4px;
     }
-    .header h1 { margin: 0 0 4px; font-size: 18px; }
-    .header p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .logo-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .header h1 { margin: 0 0 4px; font-size: 17px; line-height: 1.25; }
+    .header p { margin: 0; font-size: 12.5px; opacity: 0.92; }
+    .voice-select {
+      width: auto;
+      min-width: 96px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.45);
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .voice-select option { color: var(--text); background: #fff; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -148,11 +169,21 @@
 <body>
   <div class="app">
     <div class="header">
-      <img src="irb-logo.png" alt="IRB Logo" onerror="this.style.display='none'" />
-      <div>
-        <h1>IRB Infrastructure Developers LTD</h1>
-        <p>Face Recognition Attendance System</p>
+      <div class="brand">
+        <div class="logo-box" id="logoBox">
+          <img id="logoImg" src="irb-logo.png" alt="IRB Logo" />
+          <span id="logoFallback" style="display:none;">IRB</span>
+        </div>
+        <div>
+          <h1>IRB Infrastructure Developers LTD</h1>
+          <p>Face Recognition Attendance System</p>
+        </div>
       </div>
+      <select id="voiceLang" class="voice-select" aria-label="Voice language">
+        <option value="kn-IN">ಕನ್ನಡ</option>
+        <option value="en-IN">English</option>
+        <option value="off">Voice Off</option>
+      </select>
     </div>
 
     <div class="card">
@@ -220,7 +251,59 @@
     ];
 
     const video = document.getElementById("video");
+    const logoImg = document.getElementById("logoImg");
+    const logoFallback = document.getElementById("logoFallback");
     let modelsLoaded = false;
+    let voiceUnlocked = false;
+
+    logoImg.addEventListener("error", () => {
+      logoImg.style.display = "none";
+      logoFallback.style.display = "inline";
+    });
+
+    function unlockVoice() {
+      if (voiceUnlocked || !("speechSynthesis" in window)) return;
+      try {
+        const silent = new SpeechSynthesisUtterance(" ");
+        silent.volume = 0;
+        window.speechSynthesis.speak(silent);
+        voiceUnlocked = true;
+      } catch (_) {}
+    }
+
+    function pickVoice(lang) {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const prefix = lang.toLowerCase().slice(0, 2);
+      return (
+        voices.find((v) => v.lang && v.lang.toLowerCase() === lang.toLowerCase()) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("en")) ||
+        null
+      );
+    }
+
+    function speakAlert(knText, enText) {
+      const mode = document.getElementById("voiceLang").value;
+      if (mode === "off" || !("speechSynthesis" in window)) return;
+      const isKn = mode === "kn-IN";
+      const voice = pickVoice(mode);
+      const hasKnVoice = voice && voice.lang && voice.lang.toLowerCase().startsWith("kn");
+      const text = isKn && hasKnVoice ? knText : (enText || knText);
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = hasKnVoice ? "kn-IN" : "en-IN";
+        if (voice) utter.voice = voice;
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
 
     function loadScript(src) {
       return new Promise((resolve, reject) => {
@@ -249,6 +332,7 @@
 
     document.querySelectorAll(".tab").forEach((btn) => {
       btn.addEventListener("click", () => {
+        unlockVoice();
         document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const tab = btn.dataset.tab;
@@ -286,7 +370,9 @@
         }
         setStatus(statusEl, "ok", "Camera ready. Align face within frame.");
       } catch (err) {
-        setStatus(statusEl, "err", "Camera/model error: " + (err && err.message ? err.message : err));
+        const msg = err && err.message ? err.message : String(err);
+        setStatus(statusEl, "err", "Camera/model error: " + msg);
+        speakAlert("ಕ್ಯಾಮೆರಾ ಅಥವಾ ಮಾಡೆಲ್ ದೋಷ ಬಂದಿದೆ", "Camera or model error");
       }
     }
 
@@ -310,6 +396,7 @@
     }
 
     async function handleAttendance(action) {
+      unlockVoice();
       const statusEl = document.getElementById("attStatus");
       try {
         setStatus(statusEl, "warn", "Scanning face...");
@@ -319,15 +406,24 @@
         const data = await postApi({ action, descriptor, empId, department });
 
         if (!data.ok) {
-          setStatus(statusEl, "err", data.message || "Attendance failed");
+          const msg = data.message || "Attendance failed";
+          setStatus(statusEl, "err", msg);
+          speakAlert("ಹಾಜರಾತಿ ದಾಖಲಾಗಲಿಲ್ಲ", msg);
           return;
         }
-        setStatus(statusEl, "ok", data.message || "Success");
+        const msg = data.message || "Success";
+        setStatus(statusEl, "ok", msg);
         if (data.report) {
           document.getElementById("reportBox").textContent = data.report;
         }
+        speakAlert(
+          action === "CHECK_IN" ? "ಚೆಕ್ ಇನ್ ಯಶಸ್ವಿಯಾಗಿದೆ" : "ಚೆಕ್ ಔಟ್ ಯಶಸ್ವಿಯಾಗಿದೆ",
+          msg
+        );
       } catch (err) {
-        setStatus(statusEl, "err", err && err.message ? err.message : "Request failed");
+        const msg = err && err.message ? err.message : "Request failed";
+        setStatus(statusEl, "err", msg);
+        speakAlert("ವಿನಂತಿ ವಿಫಲವಾಗಿದೆ", msg);
       }
     }
 
@@ -335,6 +431,7 @@
     document.getElementById("btnCheckOut").addEventListener("click", () => handleAttendance("CHECK_OUT"));
 
     document.getElementById("btnRegister").addEventListener("click", async () => {
+      unlockVoice();
       const statusEl = document.getElementById("regStatus");
       const empId = document.getElementById("regEmpId").value.trim();
       const name = document.getElementById("regName").value.trim();
@@ -343,6 +440,7 @@
 
       if (!empId || !name || !department) {
         setStatus(statusEl, "err", "Please enter Employee ID, Name, and Department.");
+        speakAlert("ಐಡಿ, ಹೆಸರು ಮತ್ತು ವಿಭಾಗ ಭರ್ತಿ ಮಾಡಿ", "Please enter Employee ID, Name, and Department");
         return;
       }
 
@@ -359,17 +457,28 @@
         });
 
         if (!data.ok) {
-          const prefix = data.code === "DUPLICATE_FACE" ? "WARNING — Duplicate Face: " : "Error: ";
-          setStatus(statusEl, data.code === "DUPLICATE_FACE" ? "warn" : "err", prefix + (data.message || "Registration failed"));
+          const isDup = data.code === "DUPLICATE_FACE";
+          const prefix = isDup ? "WARNING — Duplicate Face: " : "Error: ";
+          const msg = prefix + (data.message || "Registration failed");
+          setStatus(statusEl, isDup ? "warn" : "err", msg);
+          speakAlert(
+            isDup ? "ಎಚ್ಚರಿಕೆ: ಈ ಮುಖ ಈಗಾಗಲೇ ನೋಂದಣಿಯಾಗಿದೆ" : "ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ",
+            msg
+          );
           return;
         }
-        setStatus(statusEl, "ok", data.message || "Registered successfully.");
+        const msg = data.message || "Registered successfully.";
+        setStatus(statusEl, "ok", msg);
+        speakAlert("ನೋಂದಣಿ ಯಶಸ್ವಿಯಾಗಿದೆ", msg);
       } catch (err) {
-        setStatus(statusEl, "err", err && err.message ? err.message : "Registration failed");
+        const msg = err && err.message ? err.message : "Registration failed";
+        setStatus(statusEl, "err", msg);
+        speakAlert("ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ", msg);
       }
     });
 
     document.getElementById("btnLoadReport").addEventListener("click", async () => {
+      unlockVoice();
       const box = document.getElementById("reportBox");
       const empId = encodeURIComponent(document.getElementById("reportEmpId").value.trim());
       box.textContent = "Loading...";
@@ -377,6 +486,7 @@
         const res = await fetch(`${API_URL}?action=todayreport&empId=${empId}`);
         const data = await res.json();
         box.textContent = data.report || data.message || "No report returned.";
+        speakAlert("ಇಂದಿನ ವರದಿ ಲೋಡ್ ಆಗಿದೆ", "Today's report loaded");
       } catch (err) {
         box.textContent = "Failed to load report: " + (err && err.message ? err.message : err);
       }
