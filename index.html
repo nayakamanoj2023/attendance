@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IRB Infrastructure Developers LTD — Face Attendance</title>
-  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
     :root {
       --irb-blue: #0f3d6e;
@@ -36,6 +35,19 @@
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header img {
+      height: 48px;
+      width: auto;
+      max-width: 96px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 8px;
+      padding: 4px;
+      flex-shrink: 0;
     }
     .header h1 { margin: 0 0 4px; font-size: 18px; }
     .header p { margin: 0; font-size: 13px; opacity: 0.92; }
@@ -58,7 +70,7 @@
     }
     .tab.active { background: var(--irb-blue); color: #fff; }
     label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
-    input, select {
+    input {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--border);
@@ -136,8 +148,11 @@
 <body>
   <div class="app">
     <div class="header">
-      <h1>IRB Infrastructure Developers LTD</h1>
-      <p>Face Recognition Attendance System</p>
+      <img src="irb-logo.png" alt="IRB Logo" onerror="this.style.display='none'" />
+      <div>
+        <h1>IRB Infrastructure Developers LTD</h1>
+        <p>Face Recognition Attendance System</p>
+      </div>
     </div>
 
     <div class="card">
@@ -199,9 +214,38 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycby8DE1bpyVvuEMjzQrdDT6ZE9e2rCCl-VxnLsLZox5w5ujK9u6_0q42_W5dQFUH-b0_/exec";
     const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
+    const FACE_API_CDNS = [
+      "https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js",
+      "https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js"
+    ];
 
     const video = document.getElementById("video");
     let modelsLoaded = false;
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.onload = () => resolve(true);
+        s.onerror = () => reject(new Error("Failed to load " + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureFaceApiScript() {
+      if (typeof window.faceapi !== "undefined") return;
+      let lastErr = null;
+      for (const url of FACE_API_CDNS) {
+        try {
+          await loadScript(url);
+          if (typeof window.faceapi !== "undefined") return;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("faceapi library could not be loaded.");
+    }
 
     document.querySelectorAll(".tab").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -223,8 +267,9 @@
     async function ensureCameraAndModels() {
       const statusEl = document.getElementById("attStatus");
       try {
+        setStatus(statusEl, "warn", "Loading face library & models...");
+        await ensureFaceApiScript();
         if (!modelsLoaded) {
-          setStatus(statusEl, "warn", "Loading face models...");
           await Promise.all([
             faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
             faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
