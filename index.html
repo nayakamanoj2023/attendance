@@ -144,6 +144,18 @@
       background: #fffbeb;
       color: #b45309;
     }
+    button.cam-btn {
+      width: 100%;
+      margin-top: 10px;
+      border: 1.5px solid var(--irb-blue);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #eff6ff;
+      color: var(--irb-blue);
+    }
     .status {
       margin-top: 12px;
       padding: 11px 12px;
@@ -244,6 +256,7 @@
         <input id="attLocationCustom" class="hidden" type="text" placeholder="Enter working project / site location" />
 
         <div class="video-wrap"><video id="video" autoplay muted playsinline></video></div>
+        <button class="cam-btn" id="btnEnableCam" type="button">Enable / Restart Camera</button>
 
         <div class="actions">
           <button class="primary" id="btnCheckIn">Check IN</button>
@@ -450,7 +463,7 @@
         document.getElementById("panel-attendance").classList.toggle("hidden", tab !== "attendance");
         document.getElementById("panel-register").classList.toggle("hidden", tab !== "register");
         document.getElementById("panel-report").classList.toggle("hidden", tab !== "report");
-        if (tab !== "report") ensureCameraAndModels();
+        if (tab !== "report") ensureCameraAndModels(false);
       });
     });
 
@@ -459,9 +472,27 @@
       el.textContent = text;
     }
 
-    async function ensureCameraAndModels() {
+    async function startCameraStream(forceRestart) {
+      if (forceRestart && video.srcObject) {
+        video.srcObject.getTracks().forEach((t) => t.stop());
+        video.srcObject = null;
+      }
+      if (!video.srcObject) {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "user" } },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+      }
+    }
+
+    async function ensureCameraAndModels(forceRestart = false) {
       const statusEl = document.getElementById("attStatus");
       try {
+        setStatus(statusEl, "warn", "Starting camera...");
+        await startCameraStream(forceRestart);
+
         setStatus(statusEl, "warn", "Loading face library & models...");
         await ensureFaceApiScript();
         if (!modelsLoaded) {
@@ -472,23 +503,22 @@
           ]);
           modelsLoaded = true;
         }
-        if (!video.srcObject) {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "user" },
-            audio: false
-          });
-          video.srcObject = stream;
-        }
         setStatus(statusEl, "ok", "Camera ready. Align face within frame.");
       } catch (err) {
+        const code = err && err.name ? err.name : "Error";
         const msg = err && err.message ? err.message : String(err);
-        setStatus(statusEl, "err", "Camera/model error: " + msg);
+        setStatus(statusEl, "err", `${code}: ${msg}`);
         speakAlert("ಕ್ಯಾಮೆರಾ ಅಥವಾ ಮಾಡೆಲ್ ದೋಷ ಬಂದಿದೆ", "Camera or model error.");
       }
     }
 
+    document.getElementById("btnEnableCam").addEventListener("click", () => {
+      unlockVoice();
+      ensureCameraAndModels(true);
+    });
+
     async function captureDescriptor() {
-      await ensureCameraAndModels();
+      await ensureCameraAndModels(false);
       const detection = await faceapi
         .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
         .withFaceLandmarks()
@@ -548,4 +578,68 @@
     document.getElementById("btnRegister").addEventListener("click", async () => {
       unlockVoice();
       const statusEl = document.getElementById("regStatus");
-      
+      const empId = document.getElementById("regEmpId").value.trim();
+      const name = document.getElementById("regName").value.trim();
+      const department = document.getElementById("regDept").value.trim();
+      const workLocation = getLocationValue("regLocation", "regLocationCustom");
+      const forceOverwrite = document.getElementById("forceOverwrite").checked;
+
+      if (!empId || !name || !department || !workLocation) {
+        setStatus(statusEl, "err", "Please enter Employee ID, Name, Department, and Working Location.");
+        speakAlert("ಐಡಿ, ಹೆಸರು, ವಿಭಾಗ ಮತ್ತು ಕೆಲಸದ ಸ್ಥಳ ಭರ್ತಿ ಮಾಡಿ", "Please enter Employee ID, Name, Department, and Working Location.");
+        return;
+      }
+
+      try {
+        setStatus(statusEl, "warn", "Capturing face and checking duplicates...");
+        const descriptor = await captureDescriptor();
+        const data = await postApi({
+          action: "REGISTER",
+          empId,
+          name,
+          department,
+          workLocation,
+          descriptor,
+          forceOverwrite
+        });
+
+        if (!data.ok) {
+          const isDup = data.code === "DUPLICATE_FACE";
+          const prefix = isDup ? "WARNING — Duplicate Face: " : "Error: ";
+          const msg = prefix + (data.message || "Registration failed");
+          setStatus(statusEl, isDup ? "warn" : "err", msg);
+          speakAlert(
+            isDup ? "ಎಚ್ಚರಿಕೆ: ಈ ಮುಖ ಈಗಾಗಲೇ ನೋಂದಣಿಯಾಗಿದೆ" : "ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ",
+            isDup ? "Warning. This face is already registered." : "Registration failed."
+          );
+          return;
+        }
+        const msg = data.message || "Registered successfully.";
+        setStatus(statusEl, "ok", msg);
+        speakAlert("ನೋಂದಣಿ ಯಶಸ್ವಿಯಾಗಿದೆ", `Registered ${name} successfully.`);
+      } catch (err) {
+        const msg = err && err.message ? err.message : "Registration failed";
+        setStatus(statusEl, "err", msg);
+        speakAlert("ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ", "Registration failed.");
+      }
+    });
+
+    document.getElementById("btnLoadReport").addEventListener("click", async () => {
+      unlockVoice();
+      const box = document.getElementById("reportBox");
+      const empId = encodeURIComponent(document.getElementById("reportEmpId").value.trim());
+      box.textContent = "Loading...";
+      try {
+        const res = await fetch(`${API_URL}?action=todayreport&empId=${empId}`);
+        const data = await res.json();
+        box.textContent = data.report || data.message || "No report returned.";
+        speakAlert("ಇಂದಿನ ವರದಿ ಲೋಡ್ ಆಗಿದೆ", "Today's report is ready.");
+      } catch (err) {
+        box.textContent = "Failed to load report: " + (err && err.message ? err.message : err);
+      }
+    });
+
+    ensureCameraAndModels(false);
+  </script>
+</body>
+</html>
