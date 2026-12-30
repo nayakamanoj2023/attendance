@@ -219,6 +219,17 @@
           <option value="Toll">Toll</option>
         </select>
 
+        <label for="attLocation">Working Location (for visiting/transferred staff)</label>
+        <select id="attLocation" class="field-select">
+          <option value="">Auto (from registered profile)</option>
+          <option value="Tumakuru Site">Tumakuru Site</option>
+          <option value="Bengaluru Site">Bengaluru Site</option>
+          <option value="Kunigal Plaza">Kunigal Plaza</option>
+          <option value="Sira Stretch">Sira Stretch</option>
+          <option value="OTHER">Other Project (type below)</option>
+        </select>
+        <input id="attLocationCustom" class="hidden" type="text" placeholder="Enter working project / site location" />
+
         <div class="video-wrap"><video id="video" autoplay muted playsinline></video></div>
 
         <div class="actions">
@@ -243,6 +254,17 @@
           <option value="Store">Store</option>
           <option value="Toll">Toll</option>
         </select>
+
+        <label for="regLocation">Working Location</label>
+        <select id="regLocation" class="field-select">
+          <option value="">Select Working Location</option>
+          <option value="Tumakuru Site">Tumakuru Site</option>
+          <option value="Bengaluru Site">Bengaluru Site</option>
+          <option value="Kunigal Plaza">Kunigal Plaza</option>
+          <option value="Sira Stretch">Sira Stretch</option>
+          <option value="OTHER">Other Project (type below)</option>
+        </select>
+        <input id="regLocationCustom" class="hidden" type="text" placeholder="Enter working project / site location" />
 
         <label class="checkbox-row">
           <input id="forceOverwrite" type="checkbox" />
@@ -291,6 +313,22 @@
       logoImg.style.display = "none";
       logoFallback.style.display = "inline";
     });
+
+    function bindLocationToggle(selectId, inputId) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      const sync = () => inp.classList.toggle("hidden", sel.value !== "OTHER");
+      sel.addEventListener("change", sync);
+      sync();
+    }
+    bindLocationToggle("attLocation", "attLocationCustom");
+    bindLocationToggle("regLocation", "regLocationCustom");
+
+    function getLocationValue(selectId, inputId) {
+      const selVal = document.getElementById(selectId).value;
+      if (selVal === "OTHER") return document.getElementById(inputId).value.trim();
+      return selVal.trim();
+    }
 
     function unlockVoice() {
       if (voiceUnlocked || !("speechSynthesis" in window)) return;
@@ -451,7 +489,8 @@
         const descriptor = await captureDescriptor();
         const empId = document.getElementById("attEmpId").value.trim();
         const department = document.getElementById("attDept").value.trim();
-        const data = await postApi({ action, descriptor, empId, department });
+        const workLocation = getLocationValue("attLocation", "attLocationCustom");
+        const data = await postApi({ action, descriptor, empId, department, workLocation });
 
         if (!data.ok) {
           const msg = data.message || "Attendance failed";
@@ -487,11 +526,12 @@
       const empId = document.getElementById("regEmpId").value.trim();
       const name = document.getElementById("regName").value.trim();
       const department = document.getElementById("regDept").value.trim();
+      const workLocation = getLocationValue("regLocation", "regLocationCustom");
       const forceOverwrite = document.getElementById("forceOverwrite").checked;
 
-      if (!empId || !name || !department) {
-        setStatus(statusEl, "err", "Please enter Employee ID, Name, and Department.");
-        speakAlert("ಐಡಿ, ಹೆಸರು ಮತ್ತು ವಿಭಾಗ ಭರ್ತಿ ಮಾಡಿ", "Please enter Employee ID, Name, and Department.");
+      if (!empId || !name || !department || !workLocation) {
+        setStatus(statusEl, "err", "Please enter Employee ID, Name, Department, and Working Location.");
+        speakAlert("ಐಡಿ, ಹೆಸರು, ವಿಭಾಗ ಮತ್ತು ಕೆಲಸದ ಸ್ಥಳ ಭರ್ತಿ ಮಾಡಿ", "Please enter Employee ID, Name, Department, and Working Location.");
         return;
       }
 
@@ -503,47 +543,11 @@
           empId,
           name,
           department,
+          workLocation,
           descriptor,
           forceOverwrite
         });
 
         if (!data.ok) {
           const isDup = data.code === "DUPLICATE_FACE";
-          const prefix = isDup ? "WARNING — Duplicate Face: " : "Error: ";
-          const msg = prefix + (data.message || "Registration failed");
-          setStatus(statusEl, isDup ? "warn" : "err", msg);
-          speakAlert(
-            isDup ? "ಎಚ್ಚರಿಕೆ: ಈ ಮುಖ ಈಗಾಗಲೇ ನೋಂದಣಿಯಾಗಿದೆ" : "ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ",
-            isDup ? "Warning. This face is already registered." : "Registration failed."
-          );
-          return;
-        }
-        const msg = data.message || "Registered successfully.";
-        setStatus(statusEl, "ok", msg);
-        speakAlert("ನೋಂದಣಿ ಯಶಸ್ವಿಯಾಗಿದೆ", `Registered ${name} successfully.`);
-      } catch (err) {
-        const msg = err && err.message ? err.message : "Registration failed";
-        setStatus(statusEl, "err", msg);
-        speakAlert("ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ", "Registration failed.");
-      }
-    });
-
-    document.getElementById("btnLoadReport").addEventListener("click", async () => {
-      unlockVoice();
-      const box = document.getElementById("reportBox");
-      const empId = encodeURIComponent(document.getElementById("reportEmpId").value.trim());
-      box.textContent = "Loading...";
-      try {
-        const res = await fetch(`${API_URL}?action=todayreport&empId=${empId}`);
-        const data = await res.json();
-        box.textContent = data.report || data.message || "No report returned.";
-        speakAlert("ಇಂದಿನ ವರದಿ ಲೋಡ್ ಆಗಿದೆ", "Today's report is ready.");
-      } catch (err) {
-        box.textContent = "Failed to load report: " + (err && err.message ? err.message : err);
-      }
-    });
-
-    ensureCameraAndModels();
-  </script>
-</body>
-</html>
+          const prefix = isDup ? "WARNING — Duplicate Face: " : "Error:
