@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f3d6e" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
   <title>IRB Infrastructure Developers LTD — Face Attendance</title>
   <style>
     :root {
@@ -176,7 +180,7 @@
   <div class="app">
     <div class="header">
       <div class="logo-box">
-        <img id="logoImg" src="logo.png" alt="IRB Logo" />
+        <img id="logoImg" src="./logo.png" alt="IRB Logo" />
         <span id="logoFallback" style="display:none;">IRB</span>
       </div>
       <div>
@@ -263,6 +267,12 @@
     const logoFallback = document.getElementById("logoFallback");
     let modelsLoaded = false;
     let voiceUnlocked = false;
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
 
     logoImg.addEventListener("error", () => {
       logoImg.style.display = "none";
