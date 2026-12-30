@@ -180,8 +180,8 @@
         </div>
       </div>
       <select id="voiceLang" class="voice-select" aria-label="Voice language">
+        <option value="en-IN">English (IN)</option>
         <option value="kn-IN">ಕನ್ನಡ</option>
-        <option value="en-IN">English</option>
         <option value="off">Voice Off</option>
       </select>
     </div>
@@ -274,11 +274,25 @@
     function pickVoice(lang) {
       if (!("speechSynthesis" in window)) return null;
       const voices = window.speechSynthesis.getVoices() || [];
-      const prefix = lang.toLowerCase().slice(0, 2);
+      const target = (lang || "en-IN").toLowerCase();
+
+      if (target.startsWith("en")) {
+        const preferred = [
+          (v) => /en-in/i.test(v.lang) && /google|natural|neural|heera|neerja|ravi|prabhat/i.test(v.name),
+          (v) => /en-in/i.test(v.lang),
+          (v) => /india/i.test(v.name),
+          (v) => /^en/i.test(v.lang)
+        ];
+        for (const match of preferred) {
+          const found = voices.find(match);
+          if (found) return found;
+        }
+        return null;
+      }
+
       return (
-        voices.find((v) => v.lang && v.lang.toLowerCase() === lang.toLowerCase()) ||
-        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
-        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("en")) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase() === target) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("kn")) ||
         null
       );
     }
@@ -286,17 +300,20 @@
     function speakAlert(knText, enText) {
       const mode = document.getElementById("voiceLang").value;
       if (mode === "off" || !("speechSynthesis" in window)) return;
-      const isKn = mode === "kn-IN";
-      const voice = pickVoice(mode);
-      const hasKnVoice = voice && voice.lang && voice.lang.toLowerCase().startsWith("kn");
-      const text = isKn && hasKnVoice ? knText : (enText || knText);
+
+      const wantsKn = mode === "kn-IN";
+      const voice = pickVoice(wantsKn ? "kn-IN" : "en-IN");
+      const hasKnVoice = wantsKn && voice && /kn/i.test(voice.lang || "");
+      const phrase = hasKnVoice ? knText : (enText || knText);
 
       try {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
+        const utter = new SpeechSynthesisUtterance(phrase);
         utter.lang = hasKnVoice ? "kn-IN" : "en-IN";
         if (voice) utter.voice = voice;
-        utter.rate = 1.0;
+        utter.rate = hasKnVoice ? 0.95 : 0.93;
+        utter.pitch = 1.02;
+        utter.volume = 1.0;
         window.speechSynthesis.speak(utter);
       } catch (_) {}
     }
@@ -372,7 +389,7 @@
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
         setStatus(statusEl, "err", "Camera/model error: " + msg);
-        speakAlert("ಕ್ಯಾಮೆರಾ ಅಥವಾ ಮಾಡೆಲ್ ದೋಷ ಬಂದಿದೆ", "Camera or model error");
+        speakAlert("ಕ್ಯಾಮೆರಾ ಅಥವಾ ಮಾಡೆಲ್ ದೋಷ ಬಂದಿದೆ", "Camera or model error.");
       }
     }
 
@@ -408,7 +425,7 @@
         if (!data.ok) {
           const msg = data.message || "Attendance failed";
           setStatus(statusEl, "err", msg);
-          speakAlert("ಹಾಜರಾತಿ ದಾಖಲಾಗಲಿಲ್ಲ", msg);
+          speakAlert("ಹಾಜರಾತಿ ದಾಖಲಾಗಲಿಲ್ಲ", "Attendance could not be marked.");
           return;
         }
         const msg = data.message || "Success";
@@ -416,14 +433,17 @@
         if (data.report) {
           document.getElementById("reportBox").textContent = data.report;
         }
+        const namePart = data.name ? `, ${data.name}` : "";
         speakAlert(
           action === "CHECK_IN" ? "ಚೆಕ್ ಇನ್ ಯಶಸ್ವಿಯಾಗಿದೆ" : "ಚೆಕ್ ಔಟ್ ಯಶಸ್ವಿಯಾಗಿದೆ",
-          msg
+          action === "CHECK_IN"
+            ? `Check in marked${namePart}. Have a good shift.`
+            : `Check out marked${namePart}. Thank you.`
         );
       } catch (err) {
         const msg = err && err.message ? err.message : "Request failed";
         setStatus(statusEl, "err", msg);
-        speakAlert("ವಿನಂತಿ ವಿಫಲವಾಗಿದೆ", msg);
+        speakAlert("ವಿನಂತಿ ವಿಫಲವಾಗಿದೆ", "Request failed. Please try again.");
       }
     }
 
@@ -440,7 +460,7 @@
 
       if (!empId || !name || !department) {
         setStatus(statusEl, "err", "Please enter Employee ID, Name, and Department.");
-        speakAlert("ಐಡಿ, ಹೆಸರು ಮತ್ತು ವಿಭಾಗ ಭರ್ತಿ ಮಾಡಿ", "Please enter Employee ID, Name, and Department");
+        speakAlert("ಐಡಿ, ಹೆಸರು ಮತ್ತು ವಿಭಾಗ ಭರ್ತಿ ಮಾಡಿ", "Please enter Employee ID, Name, and Department.");
         return;
       }
 
@@ -463,17 +483,17 @@
           setStatus(statusEl, isDup ? "warn" : "err", msg);
           speakAlert(
             isDup ? "ಎಚ್ಚರಿಕೆ: ಈ ಮುಖ ಈಗಾಗಲೇ ನೋಂದಣಿಯಾಗಿದೆ" : "ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ",
-            msg
+            isDup ? "Warning. This face is already registered." : "Registration failed."
           );
           return;
         }
         const msg = data.message || "Registered successfully.";
         setStatus(statusEl, "ok", msg);
-        speakAlert("ನೋಂದಣಿ ಯಶಸ್ವಿಯಾಗಿದೆ", msg);
+        speakAlert("ನೋಂದಣಿ ಯಶಸ್ವಿಯಾಗಿದೆ", `Registered ${name} successfully.`);
       } catch (err) {
         const msg = err && err.message ? err.message : "Registration failed";
         setStatus(statusEl, "err", msg);
-        speakAlert("ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ", msg);
+        speakAlert("ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ", "Registration failed.");
       }
     });
 
@@ -486,7 +506,7 @@
         const res = await fetch(`${API_URL}?action=todayreport&empId=${empId}`);
         const data = await res.json();
         box.textContent = data.report || data.message || "No report returned.";
-        speakAlert("ಇಂದಿನ ವರದಿ ಲೋಡ್ ಆಗಿದೆ", "Today's report loaded");
+        speakAlert("ಇಂದಿನ ವರದಿ ಲೋಡ್ ಆಗಿದೆ", "Today's report is ready.");
       } catch (err) {
         box.textContent = "Failed to load report: " + (err && err.message ? err.message : err);
       }
