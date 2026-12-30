@@ -101,13 +101,14 @@
       font-weight: 600;
     }
     label { display: block; font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
-    input {
+    input, select.field-select {
       width: 100%;
       padding: 11px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 15px;
       background: #fff;
+      color: var(--text);
     }
     .video-wrap {
       position: relative;
@@ -207,10 +208,16 @@
 
       <div id="panel-attendance">
         <label for="attEmpId">Employee ID (optional for face-only match)</label>
-        <input id="attEmpId" type="text" placeholder="e.g. MRME-N30201484" />
+        <input id="attEmpId" type="text" placeholder="e.g. MRM30201234" />
 
-        <label for="attDept">Department (optional override)</label>
-        <input id="attDept" type="text" placeholder="e.g. Mechanical/HOC" />
+        <label for="attDept">Department (Mechanical/Civil/Store/Toll)</label>
+        <select id="attDept" class="field-select">
+          <option value="">Auto (from registered profile)</option>
+          <option value="Mechanical">Mechanical</option>
+          <option value="Civil">Civil</option>
+          <option value="Store">Store</option>
+          <option value="Toll">Toll</option>
+        </select>
 
         <div class="video-wrap"><video id="video" autoplay muted playsinline></video></div>
 
@@ -223,13 +230,19 @@
 
       <div id="panel-register" class="hidden">
         <label for="regEmpId">Employee ID</label>
-        <input id="regEmpId" type="text" placeholder="e.g. MRME-N30201484" />
+        <input id="regEmpId" type="text" placeholder="e.g. MRM30201234" />
 
         <label for="regName">Employee Name</label>
         <input id="regName" type="text" placeholder="e.g. Shivamurthi R" />
 
-        <label for="regDept">Department</label>
-        <input id="regDept" type="text" placeholder="e.g. Mechanical/HOC" />
+        <label for="regDept">Department (Mechanical/Civil/Store/Toll)</label>
+        <select id="regDept" class="field-select">
+          <option value="">Select Department</option>
+          <option value="Mechanical">Mechanical</option>
+          <option value="Civil">Civil</option>
+          <option value="Store">Store</option>
+          <option value="Toll">Toll</option>
+        </select>
 
         <label class="checkbox-row">
           <input id="forceOverwrite" type="checkbox" />
@@ -244,7 +257,7 @@
 
       <div id="panel-report" class="hidden">
         <label for="reportEmpId">Filter by Employee ID (optional)</label>
-        <input id="reportEmpId" type="text" placeholder="Leave blank for latest today" />
+        <input id="reportEmpId" type="text" placeholder="e.g. MRM30201234 (leave blank for latest)" />
 
         <div class="actions" style="grid-template-columns: 1fr;">
           <button class="primary" id="btnLoadReport">Load Today Report</button>
