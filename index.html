@@ -11,18 +11,19 @@
   <style>
     :root {
       --irb-blue: #0f3d6e;
-      --irb-accent: #1d63b8;
-      --bg: #f3f6fa;
+      --irb-accent: #15803d;      /* Check IN & primary actions: Safety Green */
+      --irb-amber: #d97706;       /* Check OUT & highlights: Highway Amber */
+      --bg: #eef2f6;
       --card: #ffffff;
       --text: #16202a;
       --muted: #5a6b7c;
-      --ok-bg: #e7f6ec;
-      --ok-fg: #136f3a;
-      --err-bg: #fdecec;
-      --err-fg: #a61b1b;
-      --warn-bg: #fff6e0;
-      --warn-fg: #8a5300;
-      --border: #d7e0ea;
+      --ok-bg: #dcfce7;
+      --ok-fg: #14532d;
+      --err-bg: #fee2e2;
+      --err-fg: #991b1b;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --border: #cbd5e1;
     }
     * { box-sizing: border-box; }
     body {
@@ -34,7 +35,7 @@
     }
     .app { max-width: 540px; margin: 0 auto; }
     .header {
-      background: linear-gradient(135deg, var(--irb-blue), var(--irb-accent));
+      background: linear-gradient(135deg, var(--irb-blue) 0%, #1d63b8 68%, var(--irb-amber) 100%);
       color: #fff;
       border-radius: 16px;
       padding: 18px;
@@ -134,14 +135,14 @@
     }
     button.secondary {
       width: 100%;
-      border: 1.5px solid var(--irb-blue);
+      border: 1.5px solid var(--irb-amber);
       border-radius: 11px;
       padding: 13px;
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      background: #fff;
-      color: var(--irb-blue);
+      background: #fffbeb;
+      color: #b45309;
     }
     .status {
       margin-top: 12px;
@@ -222,10 +223,22 @@
         <label for="attLocation">Working Location (for visiting/transferred staff)</label>
         <select id="attLocation" class="field-select">
           <option value="">Auto (from registered profile)</option>
-          <option value="Tumakuru Site">Tumakuru Site</option>
-          <option value="Bengaluru Site">Bengaluru Site</option>
-          <option value="Kunigal Plaza">Kunigal Plaza</option>
-          <option value="Sira Stretch">Sira Stretch</option>
+          <option value="AVBOT">AVBOT</option>
+          <option value="SDBOT">SDBOT</option>
+          <option value="CTO">CTO</option>
+          <option value="HOC">HOC</option>
+          <option value="ADMIN">ADMIN</option>
+          <option value="ACCOUNT">ACCOUNT</option>
+          <option value="SAFETY">SAFETY</option>
+          <option value="CIVIL">CIVIL</option>
+          <option value="MECHANICAL">MECHANICAL</option>
+          <option value="LABOUR">LABOUR</option>
+          <option value="AIRPORT (SDG)">AIRPORT (SDG)</option>
+          <option value="TCBOT">TCBOT</option>
+          <option value="YABOT">YABOT</option>
+          <option value="HYDBOT">HYDBOT</option>
+          <option value="PMBOT">PMBOT</option>
+          <option value="TUBOT">TUBOT</option>
           <option value="OTHER">Other Project (type below)</option>
         </select>
         <input id="attLocationCustom" class="hidden" type="text" placeholder="Enter working project / site location" />
@@ -258,10 +271,22 @@
         <label for="regLocation">Working Location</label>
         <select id="regLocation" class="field-select">
           <option value="">Select Working Location</option>
-          <option value="Tumakuru Site">Tumakuru Site</option>
-          <option value="Bengaluru Site">Bengaluru Site</option>
-          <option value="Kunigal Plaza">Kunigal Plaza</option>
-          <option value="Sira Stretch">Sira Stretch</option>
+          <option value="AVBOT">AVBOT</option>
+          <option value="SDBOT">SDBOT</option>
+          <option value="CTO">CTO</option>
+          <option value="HOC">HOC</option>
+          <option value="ADMIN">ADMIN</option>
+          <option value="ACCOUNT">ACCOUNT</option>
+          <option value="SAFETY">SAFETY</option>
+          <option value="CIVIL">CIVIL</option>
+          <option value="MECHANICAL">MECHANICAL</option>
+          <option value="LABOUR">LABOUR</option>
+          <option value="AIRPORT (SDG)">AIRPORT (SDG)</option>
+          <option value="TCBOT">TCBOT</option>
+          <option value="YABOT">YABOT</option>
+          <option value="HYDBOT">HYDBOT</option>
+          <option value="PMBOT">PMBOT</option>
+          <option value="TUBOT">TUBOT</option>
           <option value="OTHER">Other Project (type below)</option>
         </select>
         <input id="regLocationCustom" class="hidden" type="text" placeholder="Enter working project / site location" />
@@ -523,31 +548,4 @@
     document.getElementById("btnRegister").addEventListener("click", async () => {
       unlockVoice();
       const statusEl = document.getElementById("regStatus");
-      const empId = document.getElementById("regEmpId").value.trim();
-      const name = document.getElementById("regName").value.trim();
-      const department = document.getElementById("regDept").value.trim();
-      const workLocation = getLocationValue("regLocation", "regLocationCustom");
-      const forceOverwrite = document.getElementById("forceOverwrite").checked;
-
-      if (!empId || !name || !department || !workLocation) {
-        setStatus(statusEl, "err", "Please enter Employee ID, Name, Department, and Working Location.");
-        speakAlert("ಐಡಿ, ಹೆಸರು, ವಿಭಾಗ ಮತ್ತು ಕೆಲಸದ ಸ್ಥಳ ಭರ್ತಿ ಮಾಡಿ", "Please enter Employee ID, Name, Department, and Working Location.");
-        return;
-      }
-
-      try {
-        setStatus(statusEl, "warn", "Capturing face and checking duplicates...");
-        const descriptor = await captureDescriptor();
-        const data = await postApi({
-          action: "REGISTER",
-          empId,
-          name,
-          department,
-          workLocation,
-          descriptor,
-          forceOverwrite
-        });
-
-        if (!data.ok) {
-          const isDup = data.code === "DUPLICATE_FACE";
-          const prefix = isDup ? "WARNING — Duplicate Face: " : "Error:
+      
